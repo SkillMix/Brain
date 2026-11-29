@@ -1503,7 +1503,10 @@ def _projects_page(root: Path, space, reg, moved: dict, now) -> str:
 
 
 def unreachable_sources(root: Path) -> list:
-    """The sources the newest agent sweep step could not reach (`notes.unreachable`)."""
+    """What the newest agent sweep step could not reach (`notes.unreachable`), as names a person can
+    reconnect: a source of space.yaml (bare, or with its reason in brackets), `mount <name>` or
+    `repository <owner/name>`. Any other note an agent put there (a file left unread, a backlog,
+    mail not exported) is no lost connection and gives no item; it stays in the run line."""
     latest = None
     for row in _jsonl(root / "_meta" / "state" / "runs.jsonl"):
         notes = row.get("notes") if isinstance(row, dict) else None
@@ -1512,7 +1515,23 @@ def unreachable_sources(root: Path) -> list:
     if not latest:
         return []
     value = latest.get("unreachable") or []
-    return sorted({str(v) for v in (value if isinstance(value, list) else [value]) if v})
+    sources = {str(s.get("name")) for s in spaceyaml.load(root).sources if isinstance(s, dict)}
+    names = {_reconnectable(str(v).strip(), sources) for v in (value if isinstance(value, list) else [value]) if v}
+    return sorted(n for n in names if n)
+
+
+def _reconnectable(entry: str, sources: set):
+    """What one `unreachable` entry names that a person can reconnect, or None when it is a note."""
+    inner = re.findall(r"mounts/([\w.-]+)", entry)  # the innermost mount: ".../a/mounts/b" is mount b
+    if inner:
+        return f"mount {inner[-1]}"
+    if re.fullmatch(r"/\S+", entry):  # a mount path cloud.py begin could not initialise, e.g. /home/user/ada/brain
+        return f"mount {entry.rstrip('/').rsplit('/', 1)[-1]}"
+    named = re.match(r"(mount|repository) ([\w.-]+(?:/[\w.-]+)?)", entry)
+    if named:
+        return f"{named.group(1)} {named.group(2)}"
+    source = re.match(r"([\w.-]+)(?: \(|$)", entry)  # "<source>: ..." was always a note in the run lines
+    return source.group(1) if source and source.group(1) in sources else None
 
 
 def _reconnect_items(root: Path, given: dict) -> list:

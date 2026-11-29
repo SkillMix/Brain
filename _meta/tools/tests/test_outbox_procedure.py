@@ -97,8 +97,23 @@ def test_validator_wants_steps_and_checks_on_a_signed_process_page(tmp_path):
     assert any("## Steps" in e for e in errs) and any("## Checks" in e for e in errs)
 
 
+def test_only_lost_connections_become_reconnect_items(tmp_path):
+    root = make_space(tmp_path / "ada", sources=[{"name": "mail", "adapter": "files", "audience": "owner"},
+                                                 {"name": "calls", "adapter": "files", "audience": "owner"}])
+    notes = ["mail (5 of 8 message reads denied)", "calls: nothing after cursor",
+             "route backlog of ~4905 older pending records not decided",
+             "19 listed attachments not read (DMARC zip/xml.gz reports)", "2",
+             "/home/user/ada/mounts/voice-agent", "mount ada/mounts/voice-agent", "/home/user/ada/brain",
+             "repository acme/history-2: search returned 0"]
+    (root / "_meta/state/runs.jsonl").write_text(json.dumps(
+        {"routine": "sweep-chain", "at": pages.iso(NOW), "space": "ada", "cost_tokens": 10,
+         "notes": {"step": "agent", "unreachable": notes}}) + "\n", encoding="utf-8")
+    assert status.unreachable_sources(root) == ["mail", "mount brain", "mount voice-agent",
+                                                "repository acme/history-2"]
+
+
 def test_reconnect_items_appear_and_clear_themselves(tmp_path):
-    root = make_space(tmp_path / "ada")
+    root = make_space(tmp_path / "ada", sources=[{"name": "chat", "adapter": "files", "audience": "owner"}])
     runs = root / "_meta/state/runs.jsonl"
     runs.write_text(json.dumps({"routine": "sweep-chain", "at": pages.iso(NOW), "space": "ada",
                                 "cost_tokens": 10, "notes": {"step": "agent", "unreachable": ["chat"]}})

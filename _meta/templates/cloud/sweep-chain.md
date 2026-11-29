@@ -50,9 +50,10 @@ Then, for each root, the workspace first:
    `gh api repos/<repo>/pulls/<number>/files'?per_page=100'` its files. A kept file's text is the file as a clone
    on the repository's default branch holds it, here `/home/user/<codebase>/<path>` (`<codebase>` the repository's
    name after its owner, which the task clones on that branch): this run has no git to read it at its merge commit.
-   A file that clone does not hold is left out and named under `unreachable` in your run line, with its pull
+   A file that clone does not hold is left out and named under `left` in your run line, with its pull
    request. A repository whose answer says GitHub access to it "is not enabled for this session" is one this task
-   does not attach: name it under `unreachable` and go on. Keep personal and academic records out (count them) and
+   does not attach: name it under `unreachable` as `repository <owner/name>` and go on.
+   Keep personal and academic records out (count them) and
    park an unsure one in `/home/user/<root>/_meta/state/private/unsure.jsonl`, as the skill says. A call record
    holds the notetaker's transcript, every time, however long: a long transcript is exactly the case it is for, and
    the sweep splits its page into parts. Only when the notetaker has not finished it, or this run cannot fetch it,
@@ -90,7 +91,9 @@ Then, for each root, the workspace first:
    recommendation. Quality over token cost.
 5. **Run line.** Append one line to `/home/user/<root>/_meta/state/runs.jsonl`: `{"routine": "sweep-chain", "at":
    <ISO time>, "space": <name>, "cost_tokens": <your estimate>, "notes": {"step": "agent", "cloud": true,
-   "complete": true or false, "unreachable": [<sources, repositories and files you could not read>], "skipped":
+   "complete": true or false, "unreachable": [<only what could not be reached, by name alone: a source, `mount <name>`,
+   `repository <owner/name>`; each becomes a Reconnect item>], "left": [<anything else left out or not done,
+   one line each>], "skipped":
    {<source>: <personal and academic records left out>}}}`.
 
 Then land:

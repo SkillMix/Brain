@@ -23,6 +23,11 @@ lands, when one copy adds nothing to the other. A script lists the likely pairs,
 reads each pair, and a copy whose text its main already holds is marked, never deleted. Copies
 that each hold what the other lacks (two routers sent different parts) stay evidence.
 
+A Reconnect item on Needs you now means a lost connection. The sweep agent used to put any
+note under `unreachable` in its run line (a route backlog, attachments left unread, mail not
+exported), and each became a "Reconnect ..." item nobody could act on. Only a source, a mount
+or a repository gives one now; the prompt keeps every other note under a new `left` list.
+
 ### Added
 
 - **`landing.py <root> duplicates`** lists, as JSON, the likely pairs of one record arriving
@@ -49,6 +54,13 @@ that each hold what the other lacks (two routers sent different parts) stay evid
 
 ### Changed
 
+- **Reconnect items only for what can be reconnected.** `status.unreachable_sources` reads each
+  `notes.unreachable` entry of the newest agent sweep line as a source of `space.yaml` (bare, or
+  with its reason in brackets), a mount (`mount <name>`, or a path through `mounts/<name>` or one
+  `cloud.py begin` could not initialise) or `repository <owner/name>`; anything else gives no item
+  and stays in the run line. The cloud and computer sweep prompts name only those under
+  `unreachable` and put the rest under `left`. Items already on Needs you for a note clear on
+  the next librarian run.
 - **The door settles unsure records itself.** Before the sweep writes a page it checks every
   record parked in `_meta/state/private/unsure.jsonl` for a hard signal: its `identifiers.thread`,
   `channel` or `series` (a recurring event's series, a new field of the event record; a whole calendar
