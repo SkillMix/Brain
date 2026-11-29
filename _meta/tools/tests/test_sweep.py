@@ -7,6 +7,7 @@ import yaml
 import link
 import pages
 import release
+import route
 import spaceyaml
 import sweep
 from conftest import NOW, make_space, mount_brain
@@ -1009,3 +1010,31 @@ def test_a_pull_request_permalink_is_not_an_attachment_to_read(tmp_path):
                          "identifiers": {"repo": "northwind/harbor-voice"},
                          "attachments": ["https://github.com/northwind/harbor-voice/pull/7"]}], source="repository")
     assert sweep.attachments(harbor) == []
+
+
+def test_one_record_id_never_names_two_pages(tmp_path):
+    # a re-created repository starts its numbers again: lumen/app#2 merged in September and again in October
+    _, _, ada = build(tmp_path, routing={})
+    pull = {"source": "repository", "kind": "change", "identifiers": {"repo": "lumen/app"}}
+    write_feed(ada, [dict(pull, id="lumen/app#2", at="2026-09-01T08:00:00Z", subject="Old", text="The old one."),
+                     dict(pull, id="lumen/app#2", at="2026-10-02T08:00:00Z", subject="New", text="The new one.")],
+               source="repository")
+    sources = ada / "knowledge" / "sources"
+
+    def ids():
+        return sorted(str(pages.read(p)[0]["record"]) for p in sources.rglob("*.md") if pages.is_page_path(p))
+    sweep.run(ada, now=NOW)
+    assert ids() == ["lumen/app#2", "lumen/app#2@2026-10-02T08:00:00Z"]
+    old, new = route.find_page(ada, "lumen/app#2"), route.find_page(ada, "lumen/app#2@2026-10-02T08:00:00Z")
+    assert "old one" in pages.read(old)[1] and "new one" in pages.read(new)[1]
+    (ada / "_meta" / "state" / "sweep-watermark.yaml").unlink()   # read again: each finds its own page
+    assert sweep.run(ada, now=NOW).witness_written == 0 and len(ids()) == 2
+    # twins an older sweep wrote: the routed one keeps the id, the other takes its own
+    fm, body = pages.read(old)
+    pages.write(old, dict(fm, routing={"decision": "private"}), body)
+    fm, body = pages.read(new)
+    pages.write(new.with_name("lumen-app-2.md"), dict(fm, record="lumen/app#2"), body)
+    new.unlink()
+    sweep.run(ada, now=NOW + dt.timedelta(hours=1))
+    assert ids() == ["lumen/app#2", "lumen/app#2@2026-10-02T08:00:00Z"] and new.exists()
+    assert route.find_page(ada, "lumen/app#2") == old
