@@ -240,3 +240,25 @@ def test_two_spaces_of_one_name_are_told_apart_by_the_repository_the_mount_names
         git(root, "remote", "add", "origin", origin)
         onboard.remember_space(root)
     assert chain.checkout_of(ada, "brain") == (tmp_path / "live").resolve()
+
+
+@pytest.mark.parametrize("repo", ["https://github.com/Lantern-Works/brain", "https://github.com/lantern-works/brain.git/",
+                                  "git@github.com:lantern-works/brain.git", "Lantern-Works/brain"])
+def test_the_mounts_repository_is_matched_however_its_row_spells_it(tmp_path, repo):
+    ada, copy = mounted(tmp_path)
+    lists(ada, repo=repo)
+    root = make_space(tmp_path / "live", profile="brain", name="lantern")
+    git(root, "init", "-q", "--initial-branch=main")
+    git(root, "remote", "add", "origin", "https://github.com/lantern-works/brain.git")
+    onboard.remember_space(root)
+    assert chain.checkout_of(ada, "brain") == root.resolve()
+
+
+def test_a_checkout_of_another_repository_with_the_same_name_is_not_the_mounts(tmp_path):
+    ada, copy = mounted(tmp_path)
+    lists(ada, repo="https://github.com/lantern-works/brain")
+    root = make_space(tmp_path / "old", profile="brain", name="lantern")
+    git(root, "init", "-q", "--initial-branch=main")
+    git(root, "remote", "add", "origin", "git@github.com:lantern-archive/brain.git")
+    onboard.remember_space(root)
+    assert chain.checkout_of(ada, "brain") is None

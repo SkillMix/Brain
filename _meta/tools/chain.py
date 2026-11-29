@@ -529,7 +529,9 @@ def checkout_of(root, mount: str) -> Path | None:
     if pages.copy_of(copy) is None:
         return copy.resolve()
     import ghrest
-    wanted = next((str(m.get("repo") or "") for m in space.mounts if m.get("name") == mount), "")
+    import link
+    # the mount's row may spell it as a URL, ssh or owner/name: one key for every form (`link.repo_key`)
+    wanted = link.repo_key(next((m.get("repo") for m in space.mounts if m.get("name") == mount), None))
     for other in _machine_roots():
         try:
             if spaceyaml.load(other).name != name or pages.copy_of(other) is not None:
@@ -537,7 +539,7 @@ def checkout_of(root, mount: str) -> Path | None:
         except Exception:
             continue
         slug = ghrest.repo_slug(other) if wanted else None
-        if slug and slug.casefold() != wanted.casefold():
+        if slug and link.repo_key(slug) != wanted:
             continue
         return other.resolve()
     return None

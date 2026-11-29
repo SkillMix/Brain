@@ -33,6 +33,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pages  # noqa: E402
 import spaceyaml  # noqa: E402
+import yaml  # noqa: E402
 
 OUTBOX = Path("outbox")
 SENT = OUTBOX / "sent"
@@ -82,6 +83,27 @@ def sent_records(root: Path, space: spaceyaml.Space) -> list:
         if rec.get("direction") == "sent" or (_emails(rec.get("from")) & mine):
             out.append(rec)
     return out
+
+
+def _frontmatter(text: str) -> dict:
+    try:
+        return pages.split(text)[0]
+    except yaml.YAMLError:
+        pass
+    # A hand-written draft often has `subject: a: b`, which is not YAML; read its top-level lines instead.
+    match = pages.FM_RE.match(text)
+    if not match:
+        return {}
+    fm, key = {}, None
+    for line in match.group(1).splitlines():
+        item = line.strip()
+        if item.startswith("- ") and isinstance(fm.get(key), list):
+            fm[key].append(item[2:].strip("'\" "))
+        elif ":" in line and not line[:1].isspace():
+            key, _, value = line.partition(":")
+            key, value = key.strip(), value.strip().strip("'\"")
+            fm[key] = value or []
+    return fm
 
 
 def _since(fm: dict, path: Path) -> dt.datetime:
@@ -135,7 +157,7 @@ def run(root, now: dt.datetime | None = None) -> Report:
             report.skipped.append(path.relative_to(root).as_posix())
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
-        fm, body = pages.split(text)
+        fm = _frontmatter(text)
         subject = norm(fm.get("subject") or fm.get("title") or path.stem)
         wanted = _emails(fm.get("to")) if fm.get("to") else set()
         match = None

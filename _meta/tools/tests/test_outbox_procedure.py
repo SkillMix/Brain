@@ -42,6 +42,22 @@ def test_outbox_reconcile_files_what_was_sent_and_archives_what_idled(tmp_path):
     assert line["routine"] == "outbox-reconcile" and line["notes"]["sent"] == 1
 
 
+def test_a_hand_written_draft_whose_frontmatter_is_not_yaml_is_still_filed(tmp_path):
+    root = make_space(tmp_path / "ada")
+    (root / "outbox").mkdir(exist_ok=True)
+    (root / "outbox/meeting.md").write_text("---\nsubject: a: b\nto:\n  - lead@northgate.example\n---\nHi.\n",
+                                            encoding="utf-8", newline="\n")
+    (root / "outbox/idle.md").write_text("---\nsubject: c: d\ncreated: 2026-09-01T09:00:00Z\n---\nHi.\n",
+                                         encoding="utf-8", newline="\n")
+    feed = root / "_meta/state/feed/mail.jsonl"
+    feed.parent.mkdir(parents=True, exist_ok=True)
+    feed.write_text(json.dumps({"id": "m-901", "kind": "mail", "at": "2026-10-11T16:00:00Z",
+                                "from": "owner@example.test", "to": ["lead@northgate.example"],
+                                "subject": "a: b", "text": "..."}) + "\n", encoding="utf-8")
+    report = outbox_reconcile.run(root, now=NOW)
+    assert report.sent == ["outbox/sent/meeting.md"] and report.archived == ["outbox/archive/idle.md"]
+
+
 PROCESS = """# Client report
 
 ## Steps
