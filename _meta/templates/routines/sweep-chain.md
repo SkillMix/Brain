@@ -97,7 +97,8 @@ and lands every file. First step 0, once, for the workspace's own sources; then,
    in your run line under `landing`.
 6. Append one run line to `<root>/_meta/state/runs.jsonl`: `{{"routine": "sweep-chain", "at":
    <ISO time>, "space": <name>, "cost_tokens": <your estimate>, "notes": {{"step": "agent",
-   "complete": true or false, "unreachable": [<sources you could not read>], "landing": [<what
+   "complete": true or false, "unreachable": [<sources you could not reach, by name alone; each becomes a Reconnect
+   item>], "left": [<anything else left out or not done>], "landing": [<what
    stays broken>], "backfill": <step 0: the part you read and what it came to, or that nothing was
    due>}}}}`.
 
