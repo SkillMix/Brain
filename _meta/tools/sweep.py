@@ -5,7 +5,8 @@ Deterministic from files: an adapter exports records to `_meta/state/feed/<sourc
 `_meta/state/sweep-watermark.yaml` that has no witness page yet and
 
 1. writes the witness page `knowledge/sources/<yyyy>/<mm>/<record-id>.md` (a draft, never
-   signed);
+   signed); one id names one page, so a record whose id a page in another month holds takes
+   `<id>@<at>` (`_own_id`, and `distinct_ids` for pages written before);
 2. attaches the record to the one subject whose `match:` identifier it carries (a fixed
    identifier, a mail domain on one of its addresses, a keyword in the title of a call or
    event). None or several: no attachment, the names in the text are kept as `mentions`
@@ -79,6 +80,7 @@ command takes: anything that is not a handle prints the usage.
 from __future__ import annotations
 
 import datetime as dt
+import glob
 import hashlib
 import json
 import re
@@ -474,6 +476,56 @@ def witness_path(root: Path, record: dict) -> Path:
     return root / WITNESS_ROOT / f"{at:%Y}" / f"{at:%m}" / f"{file_name(record['id'])}.md"
 
 
+def _own_id(root: Path, record: dict) -> dict:
+    """One id, one page: a record whose id a page in another month already holds (a re-created
+    repository restarts its pull-request numbers) takes `<id>@<at>`, so route, distill and
+    release never take one record for the other. Read again, it finds its own page by that id."""
+    target = witness_path(root, record)
+    if record.get("_reattach") or target.exists():
+        return record
+    for path in (root / WITNESS_ROOT).glob(f"*/*/{glob.escape(target.name)}"):
+        try:
+            if str(pages.read(path)[0].get("record")) == str(record["id"]):
+                return dict(record, id=f"{record['id']}@{pages.iso(pages.parse_iso(record['at']))}")
+        except Exception:
+            continue
+    return record
+
+
+def distinct_ids(root: Path, dry_run: bool = False) -> list:
+    """The same rule for pages an older sweep wrote: where one record id names pages in several
+    months, the routed one (else the oldest) keeps it and every other one takes `<id>@<at>`, the
+    id `_own_id` gives it. A routed or split twin stays and is named. One plan line per page."""
+    by_name: dict = {}
+    for path in (root / WITNESS_ROOT).glob("*/*/*.md"):
+        by_name.setdefault(path.name, []).append(path)
+    lines = []
+    for paths in (p for p in by_name.values() if len(p) > 1):
+        twins: dict = {}
+        for path in paths:
+            try:
+                fm, body = pages.read(path)
+            except Exception:
+                continue
+            if fm.get("type") == "source" and fm.get("record") and fm.get("at"):
+                twins.setdefault(str(fm["record"]), []).append((path, fm, body))
+        for rid, found in twins.items():
+            found.sort(key=lambda t: (not t[1].get("routing"), pages.parse_iso(t[1]["at"])))
+            for path, fm, body in found[1:]:
+                new = f"{rid}@{pages.iso(pages.parse_iso(fm['at']))}"
+                target = path.with_name(f"{file_name(new)}.md")
+                rel = path.relative_to(root).as_posix()
+                # shortcut: a routed or split twin is only named; its decision or parts hold the id
+                if fm.get("routing") or fm.get("parts") or target.exists():
+                    lines.append(f"keep {rel}: its id {needs_you.untrusted_line(rid, 120)} names another page too")
+                    continue
+                lines.append(f"rename {rel} -> {target.name}: its id names another page")
+                if not dry_run:
+                    pages.write(target, dict(fm, record=new), body, root=root)
+                    path.unlink()
+    return lines
+
+
 def record_text(record: dict) -> str:
     return f"{record.get('subject', '')}\n{record.get('text', '')}"
 
@@ -688,6 +740,7 @@ def run(root, now: dt.datetime | None = None, dry_run: bool = False) -> SweepRep
     now = now or space.now()
     reg = registry.Registry(root, space)
     report = SweepReport()
+    report.plan.extend(distinct_ids(root, dry_run))
     watermark = read_watermark(root)
     report.watermark = pages.iso(watermark) if watermark else None
     newest = watermark
@@ -771,9 +824,10 @@ def run(root, now: dt.datetime | None = None, dry_run: bool = False) -> SweepRep
             report.plan.append(f"skip {record['id']}: a file with no text")   # its feed record settles it
             no_page.add(str(record["id"]))
             continue
-        target = witness_path(root, record)
         shown = needs_you.untrusted_line(record["id"], 120)
         try:
+            record = _own_id(root, record)
+            target = witness_path(root, record)
             if target.exists():
                 if not _refresh(root, target, record, now, dry_run, report):
                     report.plan.append(f"skip {shown}: witness page exists")

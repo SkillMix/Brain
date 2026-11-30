@@ -119,6 +119,15 @@ or a repository gives one now; the prompt keeps every other note under a new `le
   `mark_listed`, `waiting`, `keep`, `drop`, `code_of`, `line_for` and `kept_since` in `unsure.py`;
   the 14-day expiry from a record's first listing.
 
+### Fixed
+
+- **One record id names one witness page.** A merged pull request's id was `<repo>#<number>`, so
+  a repository created again under the same name gave a new pull request the id of an old one:
+  its page landed in another month under the same id, the router said "already routed" while
+  `route.py pending` kept listing it, and distill counted one of the two. A pull request's id is
+  now `<repo>#<number>@<merged_at>`, and the sweep never writes a second page under an id a page
+  in another month holds: that record takes `<id>@<at>` (`sweep._own_id`).
+
 ### Upgrading
 
 A record already parked on a computer is checked at the door once on the first sweep after the
@@ -130,6 +139,11 @@ can no longer match and goes 90 days after it was parked. An older store's `code
 Records that arrived twice before the update are checked by the first daily chain after it:
 `duplicates` reads every page already there, so that first run lists more pairs than later ones.
 To run it by hand: `python _meta/tools/landing.py <root> duplicates`, then a verdict per pair.
+
+Pages already written under one id in two months are split by the first sweep after the update
+(`sweep.distinct_ids`): the routed page, else the older one, keeps the id, and every other one with
+no routing decision is renamed to `<id>@<at>`, ready for the router. A twin already routed, or split
+into parts, stays as it is and is named in the plan (`sweep.py <root> --dry-run`).
 
 ## [0.3.10] - 2026-11-27
 
