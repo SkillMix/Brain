@@ -624,7 +624,9 @@ def _name_key(name) -> str:
 
 def _person_name(space: spaceyaml.Space, reg, participant) -> str:
     """A participant as the name the crew is listed by: the owner's address is the owner, a
-    registered person's email, alias or id is that person; anything else stays as given."""
+    registered person's email, alias or id is that person, and so is their GitHub login
+    (`match.github`, a trust field, read as a trust decision reads it: `Registry.trusted_view`);
+    anything else stays as given."""
     text = str(participant).strip()
     address = registry.address_of(text)
     if address and address == registry.address_of(space.owner_email):
@@ -634,6 +636,11 @@ def _person_name(space: spaceyaml.Space, reg, participant) -> str:
             continue
         names = {registry.address_of(n) for n in [person.id, person.extra.get("email"), *person.aliases] if n}
         if address in names:
+            return person.title
+    for person in (reg.trusted_view().everywhere() if reg is not None else []):
+        logins = (person.match or {}).get("github")
+        logins = {registry.address_of(v) for v in (logins if isinstance(logins, list) else [logins])} - {""}
+        if person.kind == "people" and address in logins:
             return person.title
     return text
 
