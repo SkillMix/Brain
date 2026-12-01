@@ -127,6 +127,11 @@ or a repository gives one now; the prompt keeps every other note under a new `le
   `route.py pending` kept listing it, and distill counted one of the two. A pull request's id is
   now `<repo>#<number>@<merged_at>`, and the sweep never writes a second page under an id a page
   in another month holds: that record takes `<id>@<at>` (`sweep._own_id`).
+- **A colleague's own pull request may leave whole.** A merged pull request names its author by
+  GitHub login, and the crew check knew a person by id, email and alias only, so every pull
+  request by a registered colleague counted as by an outsider and the router could send it as
+  parts only. A person's `match.github` now names them too, read from this space's and the
+  brain's registry only, as a trust decision reads it (`sweep._person_name`).
 
 ### Upgrading
 

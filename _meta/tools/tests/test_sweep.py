@@ -6,6 +6,7 @@ import yaml
 
 import link
 import pages
+import registry
 import release
 import route
 import spaceyaml
@@ -473,6 +474,16 @@ def test_a_crew_name_written_with_accents_is_still_crew(tmp_path):
     _, harbor, ada = build(tmp_path)
     space, dest = spaceyaml.load(ada), spaceyaml.load(harbor)
     assert sweep.outsiders(space, dest, ["Bén Liú", "ADA OKAFOR", "Eve Stone"]) == ["Eve Stone"]
+
+
+def test_a_change_by_a_registered_persons_github_login_is_crew(tmp_path):
+    """A repository record names its author by GitHub login: a person's `match.github`, in any
+    case, is that person; a login nobody registered stays outside."""
+    _, harbor, ada = build(tmp_path)
+    add_people(tmp_path, {"id": "ben", "kind": "people", "title": "Ben Liu", "match": {"github": "Ben-Liu"}})
+    space, dest = spaceyaml.load(ada), spaceyaml.load(harbor)
+    reg = registry.Registry(ada, space)
+    assert sweep.outsiders(space, dest, ["ben-liu", "eve-stone"], reg) == ["eve-stone"]
 
 
 def test_a_client_call_with_the_clients_own_people_names_only_real_outsiders(tmp_path):
