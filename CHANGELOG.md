@@ -7,16 +7,7 @@ the shape and ships its migration. Each choice behind a change has a line in
 
 ## [Unreleased]
 
-A record the export could not place as work or personal no longer waits for your answer in the
-morning email. The sweep lets it in as work by itself when a script finds a hard signal (its
-thread, channel or event series already holds company work, or it carries a registered
-client's identifier) and says on its witness page why. Otherwise it waits, comes in by itself
-when later company work shares its thread, channel or series, and goes after 90 days. Nobody is
-asked; the health page counts what happened.
-
-A recorded meeting's transcript is now the source, every time, from any notetaker. The
-notetaker's summary and action items only say where to look, a disagreement between them and the
-transcript is written down, and a line can cite the moment it rests on.
+## [0.3.12] - 2026-12-06
 
 One mail, message or meeting that two colleagues' rooms both released now counts once where it
 lands, when one copy adds nothing to the other. A script lists the likely pairs, a cheap agent
@@ -61,6 +52,59 @@ or a repository gives one now; the prompt keeps every other note under a new `le
   and stays in the run line. The cloud and computer sweep prompts name only those under
   `unreachable` and put the rest under `left`. Items already on Needs you for a note clear on
   the next librarian run.
+- **A switched-off organization is named, not hidden.** When GitHub refuses a mount key because
+  the organization has deploy keys switched off, the left-out reason says so, and the person's
+  item names that one setting (with its `gh api` command and the enterprise policy above it)
+  before the read-only token. In the brain, a colleague's key refused that way is its owner's
+  Needs-you item instead of a silent retry. Setup and pull requests go on as before: the checks
+  run without the mounts the keys would read, and the next daily run tries again.
+
+### Fixed
+
+- **One record id names one witness page.** A merged pull request's id was `<repo>#<number>`, so
+  a repository created again under the same name gave a new pull request the id of an old one:
+  its page landed in another month under the same id, the router said "already routed" while
+  `route.py pending` kept listing it, and distill counted one of the two. A pull request's id is
+  now `<repo>#<number>@<merged_at>`, and the sweep never writes a second page under an id a page
+  in another month holds: that record takes `<id>@<at>` (`sweep._own_id`).
+- **A colleague's own pull request may leave whole.** A merged pull request names its author by
+  GitHub login, and the crew check knew a person by id, email and alias only, so every pull
+  request by a registered colleague counted as by an outsider and the router could send it as
+  parts only. A person's `match.github` now names them too, read from this space's and the
+  brain's registry only, as a trust decision reads it (`sweep._person_name`).
+- **A mount finds its checkout whatever the spelling of its repository.** `chain.checkout_of`
+  compared a mount's repository URL with the checkout's `owner/name` origin as plain text, so no
+  mount found its checkout; both sides now go through `link.repo_key`.
+- **A hand-written outbox draft no longer stops the reconcile.** `outbox_reconcile.py` crashed on
+  a draft whose frontmatter is not YAML; it now falls back to reading the top-level keys and list
+  lines.
+
+### Upgrading
+
+Records that arrived twice before the update are checked by the first daily chain after it:
+`duplicates` reads every page already there, so that first run lists more pairs than later ones.
+To run it by hand: `python _meta/tools/landing.py <root> duplicates`, then a verdict per pair.
+
+Pages already written under one id in two months are split by the first sweep after the update
+(`sweep.distinct_ids`): the routed page, else the older one, keeps the id, and every other one with
+no routing decision is renamed to `<id>@<at>`, ready for the router. A twin already routed, or split
+into parts, stays as it is and is named in the plan (`sweep.py <root> --dry-run`).
+
+## [0.3.11] - 2026-11-28
+
+A record the export could not place as work or personal no longer waits for your answer in the
+morning email. The sweep lets it in as work by itself when a script finds a hard signal (its
+thread, channel or event series already holds company work, or it carries a registered
+client's identifier) and says on its witness page why. Otherwise it waits, comes in by itself
+when later company work shares its thread, channel or series, and goes after 90 days. Nobody is
+asked; the health page counts what happened.
+
+A recorded meeting's transcript is now the source, every time, from any notetaker. The
+notetaker's summary and action items only say where to look, a disagreement between them and the
+transcript is written down, and a line can cite the moment it rests on.
+
+### Changed
+
 - **The door settles unsure records itself.** Before the sweep writes a page it checks every
   record parked in `_meta/state/private/unsure.jsonl` for a hard signal: its `identifiers.thread`,
   `channel` or `series` (a recurring event's series, a new field of the event record; a whole calendar
@@ -105,12 +149,6 @@ or a repository gives one now; the prompt keeps every other note under a new `le
   verify` accepts it when the record is in evidence and its page, split parts included, holds an
   utterance at or before that time and not past the last. A plain `[src: <record id>]` still
   passes.
-- **A switched-off organization is named, not hidden.** When GitHub refuses a mount key because
-  the organization has deploy keys switched off, the left-out reason says so, and the person's
-  item names that one setting (with its `gh api` command and the enterprise policy above it)
-  before the read-only token. In the brain, a colleague's key refused that way is its owner's
-  Needs-you item instead of a silent retry. Setup and pull requests go on as before: the checks
-  run without the mounts the keys would read, and the next daily run tries again.
 
 ### Removed
 
@@ -119,20 +157,6 @@ or a repository gives one now; the prompt keeps every other note under a new `le
   `mark_listed`, `waiting`, `keep`, `drop`, `code_of`, `line_for` and `kept_since` in `unsure.py`;
   the 14-day expiry from a record's first listing.
 
-### Fixed
-
-- **One record id names one witness page.** A merged pull request's id was `<repo>#<number>`, so
-  a repository created again under the same name gave a new pull request the id of an old one:
-  its page landed in another month under the same id, the router said "already routed" while
-  `route.py pending` kept listing it, and distill counted one of the two. A pull request's id is
-  now `<repo>#<number>@<merged_at>`, and the sweep never writes a second page under an id a page
-  in another month holds: that record takes `<id>@<at>` (`sweep._own_id`).
-- **A colleague's own pull request may leave whole.** A merged pull request names its author by
-  GitHub login, and the crew check knew a person by id, email and alias only, so every pull
-  request by a registered colleague counted as by an outsider and the router could send it as
-  parts only. A person's `match.github` now names them too, read from this space's and the
-  brain's registry only, as a trust decision reads it (`sweep._person_name`).
-
 ### Upgrading
 
 A record already parked on a computer is checked at the door once on the first sweep after the
@@ -140,15 +164,6 @@ update, and comes in (labelled `match`) when its thread, channel or series alrea
 work. Pointer lines written before the update hold no ids, so a record a cloud run parked before it
 can no longer match and goes 90 days after it was parked. An older store's `code` and
 `first_listed` fields are never copied into a feed.
-
-Records that arrived twice before the update are checked by the first daily chain after it:
-`duplicates` reads every page already there, so that first run lists more pairs than later ones.
-To run it by hand: `python _meta/tools/landing.py <root> duplicates`, then a verdict per pair.
-
-Pages already written under one id in two months are split by the first sweep after the update
-(`sweep.distinct_ids`): the routed page, else the older one, keeps the id, and every other one with
-no routing decision is renamed to `<id>@<at>`, ready for the router. A twin already routed, or split
-into parts, stays as it is and is named in the plan (`sweep.py <root> --dry-run`).
 
 ## [0.3.10] - 2026-11-27
 
