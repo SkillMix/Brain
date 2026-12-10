@@ -344,8 +344,9 @@ def roots(workspace: Path, record=None) -> list:
     get that clone's own tools allowed in the run. So once the routines run in the cloud only the space
     repositories the move recorded (`record`'s roots) are roots, and a clone whose repository the workspace or one
     of those spaces lists as a codebase never is (`_codebases`; before the move, with nothing recorded, every clone
-    that names the person is read for those lists). Repositories compare without regard to case, as GitHub's
-    names do."""
+    that names the person is read for those lists). A recorded space's list of its own repository is the one
+    exception: the person chose it as a space at the move. Repositories compare without regard to case, as
+    GitHub's names do."""
     import chain as chains
     import ghrest
     workspace = Path(workspace).resolve()
@@ -366,9 +367,13 @@ def roots(workspace: Path, record=None) -> list:
         if owner and other.owner == owner:
             claimed.append((other, child.resolve(), (ghrest.repo_slug(child) or "").lower()))
     kept = [(other, root, slug) for other, root, slug in claimed if recorded is None or slug in recorded]
-    codebases = {slug.lower() for root in [workspace] + [root for _, root, _ in kept] for slug in _codebases(root)}
+    lists = {root: {slug.lower() for slug in _codebases(root)} for root in [workspace] + [root for _, root, _ in kept]}
+
+    def codebase(slug: str, root: Path) -> bool:
+        # a space the move recorded may read its own repository (a codebase and a space in one); another's list counts
+        return any(slug in names for lister, names in lists.items() if lister != root or recorded is None)
     found = [(chains.PROFILE_ORDER.get(other.profile, 2), other.name, root) for other, root, slug in kept
-             if slug not in codebases]
+             if not codebase(slug, root)]
     return [workspace] + [r for _, _, r in sorted(found)]
 
 
