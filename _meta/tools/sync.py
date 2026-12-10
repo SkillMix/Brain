@@ -956,14 +956,18 @@ class Run:
 
     def add(self, rels: list[str]) -> None:
         """`git add -A` of `rels`, less any path in neither the index nor the working tree: one a `git mv`
-        not yet committed moved away (a mount, say), whose deletion is staged already. `git add` would
-        stop at it (its pathspec matches nothing) and fail the run."""
+        not yet committed moved away (a mount, say), whose deletion is staged already; and less any tracked
+        file an ignore rule now covers (a folder landed once, then ignored), which stays as it was. `git add`
+        would stop at either (no match, or "paths are ignored") and fail the run."""
         if not rels:
             return   # an empty pathspec would add everything
         gone = {rel for rel in rels if not os.path.lexists(self.root / rel)}
         if gone:   # ls-files takes no pathspec file, so the index is read whole, and only when needed
             indexed = set(git(self.root, "ls-files", "-z", "--cached", check=True).stdout.split("\0"))
             rels = [rel for rel in rels if rel not in gone or rel in indexed]
+        ignored = set(git(self.root, "ls-files", "-z", "--cached", "--ignored", "--exclude-standard",
+                          check=True).stdout.split("\0"))
+        rels = [rel for rel in rels if rel not in ignored]
         if rels:
             self.pathspec("add", "-A", rels=rels)
 
