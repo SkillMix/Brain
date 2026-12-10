@@ -315,7 +315,7 @@ PART_STATES = {"done": "Done", "paused": "Paused", "pending": "Waiting its turn"
 # under, as `backfill.record_reading` writes them: one place to change if that ever does.
 FIRST_READING, LATEST_READING = "setup_reading", "reading"
 HELD = "waiting"   # the plan's flag, a plain reason: set while a paid account's history waits for the person's go
-LOCK_HOURS = 2   # a run stops after an hour; a live process on an older lock is another one's (Ruling R11)
+LOCK_HOURS = 2   # a run stops after an hour and a half; a live process on an older lock is another one's (Ruling R11)
 LOCAL_ZONE = None   # this computer's own zone; None asks the system, the tests set another
 STATIC_REFRESH_SECONDS = 300   # an open tab of the page the sync script rewrites follows it
 STOP_DAYS = 7   # a stop older than this is left off the page: the routine that stopped was probably taken away
@@ -995,7 +995,7 @@ def _why_kind(why) -> str:
         return "limit"
     if "sign-in" in said or "sign in" in said or "log in" in said or "login" in said:
         return "auth"
-    if "an hour" in said:
+    if "an hour" in said:   # "after an hour" in older run lines, "an hour and a half" now
         return "timeout"
     if "fifty minutes" in said or "50 minutes" in said:
         return "unfinished"
@@ -1005,7 +1005,7 @@ def _why_kind(why) -> str:
 
 
 CAUSES = {"overage": " because it would have used extra, paid usage", "limit": " because your Claude limit was reached",
-          "auth": " because Claude needs you to sign in again", "timeout": " because it ran longer than an hour",
+          "auth": " because Claude needs you to sign in again", "timeout": " because it ran longer than an hour and a half",
           "unfinished": " after a long run", "idle": " because its last run ended without reading it"}
 
 
@@ -1079,7 +1079,7 @@ def _stopped_rows(ws, now, skip=()) -> list:
         elif outcome == "overage":
             text = f"{subject} stopped{day} before it ran into extra, paid usage. Routines never do that on their own."
         else:
-            text = f"{subject} ran longer than an hour and was stopped{day}. It tries again at its next time."
+            text = f"{subject} ran longer than an hour and a half and was stopped{day}. It tries again at its next time."
         rows.append(_fact("Stopped", text))
     return rows
 

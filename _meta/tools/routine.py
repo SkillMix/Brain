@@ -448,6 +448,7 @@ class ProbeError(RuntimeError):
     an empty tool list: that would read as "no apps connected"."""
 
 
+RUN_SECONDS = 90 * 60   # a routine run is stopped after an hour and a half
 PROBE_PROMPT = "Reply OK."
 PROBE_SECONDS = 180
 # A connector still connecting when the command line starts is `pending` in its init and brings no tools yet: the
@@ -1949,12 +1950,12 @@ def outcome(res, timed_out: bool, now=None) -> dict:
     - `limit`: the structured error or rate_limit_event, else a limit text, with the reset time the
       event or the text gives (`resets_at`, local time; None when neither says one);
     - `auth`: the structured sign-in error, else a sign-in text;
-    - `timeout` after an hour; `stopped` for anything else (no result at all, an error result, a
+    - `timeout` after RUN_SECONDS; `stopped` for anything else (no result at all, an error result, a
       command that did not start).
     The texts are read from the error result, stderr and any line on stdout that is not JSON."""
     zero = dict.fromkeys(USAGE_KEYS, 0)
     if timed_out:
-        return {"outcome": "timeout", "why": "stopped after an hour", "resets_at": None, "usage": zero}
+        return {"outcome": "timeout", "why": "stopped after an hour and a half", "resets_at": None, "usage": zero}
     if res is None:
         return {"outcome": "stopped", "why": "Claude's command line did not start", "resets_at": None, "usage": zero}
     now = _local(now)
@@ -2903,7 +2904,7 @@ def _run(workspace: Path, prompt: Path, body: str, name: str, claude: str, fh, r
         try:
             res = run(command(claude, settings, roots), input=body, cwd=str(workspace),
                       env={**routine_env(os.environ, got["shell"]), ROUTINE_MARK: prompt.stem}, capture_output=True,
-                      text=True, encoding="utf-8", errors="replace", timeout=3600)
+                      text=True, encoding="utf-8", errors="replace", timeout=RUN_SECONDS)
         except subprocess.TimeoutExpired:
             timed_out = True
         except OSError as exc:

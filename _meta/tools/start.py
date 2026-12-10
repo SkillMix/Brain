@@ -2128,7 +2128,7 @@ PROBE_SILENT = ("The check that proves your routines run on their own did not re
 PROBE_ERROR = ("Claude's command line could not be asked what your routines may use, so they were not proved to "
                "run on their own. Say the sentence again once Claude works in a terminal.")
 PROBE_BUSY = ("A routine was running, so the check that proves your routines run on their own could not start. "
-              "Say the sentence again once it is done; a routine runs an hour at most.")
+              "Say the sentence again once it is done; a routine runs an hour and a half at most.")
 PROBE_STARTING = ("Another setup is running on this computer, so the check that proves your routines run on their own "
                   "could not start. Try again once it is done.")
 PROBE_FAILED = ("The check that proves your routines run on their own found something that does not work yet, so they "
@@ -2390,7 +2390,7 @@ def phase_build(args) -> dict:
 
 # ----- the history, read oldest first in paced parts -----------------------------------------
 HISTORY_LOOK = 30         # seconds between looks at a part while `--wait-part` waits for it
-HISTORY_WAIT = 3600       # the most it waits: a routine run is stopped after an hour
+HISTORY_WAIT = 90 * 60    # the most it waits: a routine run is stopped after an hour and a half
 PAID_WHY = "Your Claude account is billed by use, so your history is read only when you say go."
 NO_WORKSPACE = ("Your workspace was not found on this computer, so there is no history to read yet. Finish the "
                 "build first.")
@@ -2540,7 +2540,7 @@ def phase_history(args) -> dict:
     with a key, or a reading of `not_applicable`) gets the plan and no part: the person starts the read. It
     returns `parts`, `current_by` and `counts`; `state` is `running` while the routines read the rest, `waiting`
     for the person (a paid account, a sign-in that ran out), `done` once every part is read. `--wait-part p1`
-    stays until that part is done or paused (an hour at most). Run again, it changes nothing that is right: the plan is
+    stays until that part is done or paused (an hour and a half at most). Run again, it changes nothing that is right: the plan is
     held only in the call that makes it (the person's go, `backfill.py start`, stays), and it is made again only while
     no part has run and the counts have changed. A progress file that cannot be read waits with a plain line.
     The reading is the desktop app's, which may be another account than the routines' (cli-facts section 8): it is
@@ -2794,7 +2794,7 @@ def parser() -> argparse.ArgumentParser:
     ap.add_argument("--reading", help="history: the usage tool's reading, five_hour=<pct>,week=<pct>,five_hour_resets="
                     "<iso>,week_resets=<iso>,extra=<0|1>,confirmed=0; not_applicable for a paid account")
     ap.add_argument("--wait-part", dest="wait_part", metavar="PART",
-                    help="history: stay until this part (p1) is done or paused, an hour at most")
+                    help="history: stay until this part (p1) is done or paused, an hour and a half at most")
     ap.add_argument("--workspace", help="history: the person's workspace (default: the one just built, else the "
                     "personal one on this machine's list of spaces)")
     ap.add_argument("--wait", action="store_true",

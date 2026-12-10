@@ -1487,7 +1487,7 @@ def test_a_routine_never_runs_in_bypass_and_never_inherits_an_api_key(tmp_path, 
     assert "bypassPermissions" not in seen["argv"] and "ANTHROPIC_API_KEY" not in seen["env"]
     assert "--dangerously-skip-permissions" not in seen["argv"] and "CLAUDE_CODE_OAUTH_TOKEN" not in seen["env"]
     assert seen["argv"][seen["argv"].index("--permission-mode") + 1] == "acceptEdits"
-    assert seen["timeout"] == 3600 and Path(seen["cwd"]) == ws.resolve() and not seen["input"].startswith("---")
+    assert seen["timeout"] == routine.RUN_SECONDS and Path(seen["cwd"]) == ws.resolve() and not seen["input"].startswith("---")
     profile = json.loads(Path(seen["argv"][seen["argv"].index("--settings") + 1]).read_text(encoding="utf-8"))
     assert set(GMAIL_READ + [LINEAR_READ, LINEAR_WRITE, GMAIL_SEND]) <= set(profile["permissions"]["allow"])
     assert [h["matcher"] for h in profile["hooks"]["PreToolUse"]] == ["Bash", GMAIL_SEND, routine.TASK_MATCHER, routine.CONNECTOR_MATCHER, routine.EDIT_MATCHER]

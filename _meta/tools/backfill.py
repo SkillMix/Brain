@@ -107,7 +107,7 @@ WHY = {   # plain words: what the person may read of a paused part
     "limit_no_reset": ("Your Claude limit was reached and Claude didn't say when it resets, so the next run "
                        "tries again from where this one got to."),
     "overage": "The run would have used extra usage, so it stopped; the read goes on when your limit has room.",
-    "timeout": "The run took an hour and was stopped; the next run goes on from where it got to.",
+    "timeout": "The run took an hour and a half and was stopped; the next run goes on from where it got to.",
     "auth": "Claude's sign-in ran out; sign in again and the read goes on from where it got to.",
     "unfinished": ("The run stopped before it was through this part, at its fifty minutes or earlier; the next run "
                    "goes on from where it got to."),

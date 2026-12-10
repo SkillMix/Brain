@@ -771,14 +771,14 @@ def test_waiting_for_part_one_stops_when_it_is_done_or_paused(tmp_path, monkeypa
     assert "didn't say" in result["waited"]["why"] and result["state"] == "running"
 
 
-def test_waiting_for_part_one_gives_up_after_an_hour(tmp_path, monkeypatch):
+def test_waiting_for_part_one_gives_up_after_a_routine_runs_longest(tmp_path, monkeypatch):
     ws, started = history_world(tmp_path, monkeypatch)
     start.phase_history(history_args(tmp_path, ws, reading=READING_TEXT))
     clock = {"t": 0.0}
     monkeypatch.setattr(start, "_sleep", lambda s: clock.__setitem__("t", clock["t"] + s))
     monkeypatch.setattr(start, "_clock", lambda: clock["t"])
     result = start.phase_history(history_args(tmp_path, ws, wait_part="p1"))
-    assert clock["t"] == 3600 and result["waited"]["status"] == "pending"
+    assert clock["t"] == start.HISTORY_WAIT and result["waited"]["status"] == "pending"
 
 
 def test_waiting_ends_at_once_when_nothing_can_start(tmp_path, monkeypatch):

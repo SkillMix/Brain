@@ -229,7 +229,7 @@ only when this computer's scheduler catches up (always on Windows and macOS; on 
    answer has a `why`. A paid account answers `waiting` with its `why`: the plan is written and
    nothing starts; show `plan`'s paid line ("start reading my history" below).
 3. Run `start.py history --wait-part p1 --json` in the background: it returns when part 1 is
-   done or paused, at most an hour later, and at once when nothing can start it. Its
+   done or paused, at most an hour and a half later, and at once when nothing can start it. Its
    `waited.status` decides the rest.
 4. **Done or paused: whose usage the app shows.** Read the usage tool again and run
    `start.py history --reading <the second reading>,confirmed=0 --json`. A run has read part 1,
