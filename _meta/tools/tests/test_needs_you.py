@@ -1,3 +1,4 @@
+import dataclasses
 import datetime as dt
 import json
 import re
@@ -222,6 +223,22 @@ def test_a_mounted_space_the_person_owns_brings_its_unaddressed_items_to_their_l
     assert {"onboard-identity", "invite-ben"} <= set(mine) and "onboard-domains" not in mine   # answered there
     assert mine["onboard-identity"].text.startswith("[brain]")
     assert not {"onboard-identity", "invite-ben"} & {i.id for i in needs_you.collect(ben, now=NOW, online=False)}
+
+
+def test_a_pull_request_waiting_in_a_mounted_space_the_person_owns_reaches_their_list(tmp_path, monkeypatch):
+    """A template update waits for the owner's merge in the space it updates; the owner reads their own list."""
+    from conftest import mount_brain
+    brain = make_space(tmp_path / "brain", profile="brain", name="lantern-works", owner="Ada Okafor")
+    ada, ben = make_space(tmp_path / "ada", owner="Ada Okafor"), make_space(tmp_path / "ben", owner="Ben Liu")
+    mount_brain(ada, brain)
+    mount_brain(ben, brain)
+    waiting = needs_you.Item(id="pr-7", kind="protected_pr", text="pull request 7 waits for your merge: chore: sync")
+    monkeypatch.setattr(needs_you, "_protected_prs", lambda root, why=False: [
+        dataclasses.replace(waiting)] if (root / "space.yaml").read_text(encoding="utf-8").count("lantern-works") else [])
+    mine = {i.id: i for i in needs_you.collect(ada, now=NOW)}
+    assert mine["brain:pr-7"].text.startswith("[brain] pull request 7 waits")
+    assert not [i for i in needs_you.collect(ben, now=NOW) if i.kind == "protected_pr"]
+    assert "brain:pr-7" not in {i.id for i in needs_you.collect(ada, now=NOW, online=False)}
 
 
 def test_an_approved_high_stakes_item_is_never_asked_again(tmp_path):

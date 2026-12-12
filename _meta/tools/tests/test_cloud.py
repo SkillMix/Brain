@@ -414,6 +414,22 @@ def test_once_moved_only_the_spaces_the_move_recorded_are_roots(ada, machine, tm
     assert cloud.begin(ada, "sweep", now=NOW)["roots"] == [ada.as_posix(), harbor.as_posix()]
 
 
+def test_a_recorded_space_that_lists_its_own_repository_is_still_a_root(ada, machine, tmp_path, monkeypatch):
+    """A project space that reads its own repository (a codebase and a space in one) is not shut out by its own
+    list once the move recorded it; another space's list still shuts a repository out, recorded or not."""
+    routine.claim_cloud(ada, TASKS, "Europe/Amsterdam", ["ada/ada-space", "ada/ada-harbor", "ada/ada-mill"],
+                        READ_ONLY, NOW - dt.timedelta(hours=1))
+    for name in ("ada-harbor", "ada-mill"):
+        origin_space(tmp_path, name, profile="project")
+        clone = cloned(machine, tmp_path, name, f"ada/{name}")
+        space = yaml.safe_load((clone / "space.yaml").read_text(encoding="utf-8"))
+        space.setdefault("sources", []).append({"name": "code", "repo": f"https://github.com/ada/{name}.git"})
+        put(clone / "space.yaml", yaml.safe_dump(space, sort_keys=False))
+    put(ada / "_meta" / "state" / "links.json", json.dumps({"links": 1, "repos": ["ada/ada-mill"]}))
+    stub_carry(monkeypatch)
+    assert cloud.begin(ada, "sweep", now=NOW)["roots"] == [ada.as_posix(), (machine / "ada-harbor").resolve().as_posix()]
+
+
 # ----- begin: the run's marker -----------------------------------------------------------------------------------
 def test_begin_writes_the_runs_marker_with_the_workspace_and_the_chain_alone(ada):
     """The marker says where the run works and which chain it runs, and nothing about a proof: a proof's landing is

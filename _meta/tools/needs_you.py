@@ -969,7 +969,26 @@ def collect(root, now: dt.datetime | None = None, online: bool = True, person: s
     if person:
         seen = {i.id for i in items}
         items += [i for i in routed_items(root, space, person) if i.id not in seen]
+        items += _owned_mount_prs(space, person, why) if online else []
     return order(items)
+
+
+def _owned_mount_prs(space: spaceyaml.Space, person: str, why: bool = False) -> list:
+    """The pull requests waiting for a merge in each mounted space this person owns: only the owner's click lands
+    them (a template update among them), and that space's own list is not the one they read each morning."""
+    out = []
+    for mount in space.mounts:
+        raw = str(mount.get("name", ""))
+        mroot = space.mount_root(raw)
+        try:
+            if mroot is None or spaceyaml.load(mroot).owner != person:
+                continue
+        except Exception:
+            continue
+        for item in _protected_prs(mroot, why):
+            item.id, item.text = f"{raw}:{item.id}", f"[{untrusted_line(raw, 60)}] {item.text}"
+            out.append(item)
+    return out
 
 
 def _line(item: Item) -> str:
