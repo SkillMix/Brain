@@ -270,6 +270,21 @@ def test_protected_changes_go_to_their_own_branch_so_the_rest_lands_on_green(rep
     assert git(repo, "rev-parse", f"origin/sync/{host}", f"origin/sync/{host}-protected").stdout == before
 
 
+def test_a_tracked_file_in_a_folder_ignored_later_does_not_stop_the_run(repo):
+    """A folder landed once, then ignored (a throwaway browser profile, say): `git add -A` of a path in
+    it stops with "paths are ignored". The run lands everything else and leaves that file as it is."""
+    write(repo / "work" / "demo" / "tmpx" / "Default" / "LOG", "one\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "landed before the ignore rule")
+    write(repo / "work" / "demo" / ".gitignore", "tmp*/\n", minutes_old=20)
+    write(repo / "work" / "demo" / "tmpx" / "Default" / "LOG", "two\n", minutes_old=20)
+    write(repo / "work" / "notes.md", "# Notes\n\nline two\n", minutes_old=20)
+    assert run(repo) == 0
+    assert not (run_lines(repo)[-1]["notes"] or {}).get("errors")
+    assert {"work/notes.md", "work/demo/.gitignore"} <= set(head_files(repo))
+    assert git(repo, "show", "HEAD:work/demo/tmpx/Default/LOG").stdout == "one\n"
+
+
 def test_a_moved_file_leaves_its_old_path_when_protected_changes_split_the_run(repo, monkeypatch):
     """A file moved in the same run as a protected change: the plain branch drops the old path
     too, not only adds the new one (git's rename detection names a move by its new path only)."""
