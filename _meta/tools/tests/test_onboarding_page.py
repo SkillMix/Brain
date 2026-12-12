@@ -689,7 +689,8 @@ def test_the_command_lines_own_words_never_reach_the_page(tmp_path):
     cases = {"You've hit your session limit · resets 11:20pm (America/New_York)": "because your Claude limit was reached",
              "Claude's sign-in was refused": "because Claude needs you to sign in again",
              "the run started to draw on extra usage": "because it would have used extra, paid usage",
-             "stopped after an hour": "because it ran longer than an hour",
+             "stopped after an hour": "because it ran longer than an hour and a half",
+             "stopped after an hour and a half": "because it ran longer than an hour and a half",
              "claude stopped: error_during_execution": "."}
     for i, (why, plain) in enumerate(cases.items()):
         rows = rows_of(tmp_path / f"why{i}", "waiting", lambda ws, j: pause(ws, "p2", resets_at=None, why=why))
