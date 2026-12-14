@@ -596,6 +596,25 @@ def _fold_drafts(root: Path, items: list) -> list:
         payload=CANDIDATES.as_posix() + "/", fingerprint="")]
 
 
+def _routines(root: Path, now: dt.datetime, answered: set) -> list:
+    """The routine items nobody answered, and each planned space that is due and not made yet
+    (`classify.mint_due`), its yes given or not: a yes makes nothing by itself, so the line stays,
+    under its own id, until the space exists or the person says no."""
+    import classify   # here and not at the top, as in _waits
+    items, out = routine_items(root), []
+    planned = any(i.id.startswith("classify-mint-") for i in items)   # none when the file cannot be read
+    due = {d["item"]: d["home"] for d in classify.mint_due(root, now)} if planned else {}
+    for item in items:
+        if item.id in due:
+            item.text = f"The private space {due[item.id]} is due and not made yet"
+            item.recommendation = "ask your agent to make it now (the mint skill); no cancels it"
+            item.default, item.deadline = "what is meant for it waits here", None
+        elif item.id in answered:
+            continue
+        out.append(item)
+    return out
+
+
 def _doubt(root: Path) -> list:
     count = len(doubt_pages(root))
     if not count:
@@ -962,7 +981,7 @@ def collect(root, now: dt.datetime | None = None, online: bool = True, person: s
     items = (_fold_drafts(root, _candidates(root, space)) + _checks(root) + _queue(root, space, now)
              + _outbox(root, space, now)
              + _questions(root) + _answers(root)
-             + [i for i in routine_items(root) if i.id not in answered] + _classification(root, space)
+             + _routines(root, now, answered) + _classification(root, space)
              + _doubt(root) + _tracker(root) + _health(root)
              + (_protected_prs(root, why) if online else []))
     person = person if person is not None else (space.owner if space.profile == "personal" else "")

@@ -7,6 +7,15 @@ the shape and ships its migration. Each choice behind a change has a line in
 
 ## [Unreleased]
 
+### Fixed
+
+- **A private space the person approved is made, or stays in sight.** A yes to a planned space was
+  only recorded: Needs you hid the answered line, the sign skill never went on to make the space,
+  and the classify and mint skills disagreed on who does. Needs you now keeps the line, under the
+  same id, until the space exists or the person says no (`classify.mint_due`), and the sign,
+  classify and mint skills say the same: the session with the person makes it at once, a routine
+  never does.
+
 ## [0.3.12] - 2026-12-06
 
 One mail, message or meeting that two colleagues' rooms both released now counts once where it
