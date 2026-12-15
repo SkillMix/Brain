@@ -160,6 +160,12 @@ export; the tool decides.
 - **Oldest first, in batches.** Export each source oldest first and append to its feed file
   at most 50 records per batch, so a run that stops (a limit, a closed lid, the hour's timeout)
   keeps what it read and the next run goes on from there.
+- **An answer too large to show never ends a run.** Fetch long texts (mail threads, transcripts) a
+  few at a time. When a connector's answer is over the limit, ask again for fewer, down to one
+  record; when one record alone is still too large, read the file the answer was saved to with
+  `Read`, in parts. One you still cannot read in full is exported with the text you have and a
+  last line saying what is missing (a call's transcript stays `pending`, as above), and named
+  under `left` in your run line: the next run starts after it, so a record skipped here is lost.
 - **While the person's history is read** (`_meta/state/backfill.yaml` has a part not done), the
   workspace's own sources are read by part, never in one unpaced run (decision F). The part
   this run may read is the one `python _meta/tools/backfill.py <root> due --json` names; each

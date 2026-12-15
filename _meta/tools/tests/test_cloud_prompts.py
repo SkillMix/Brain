@@ -357,6 +357,16 @@ def test_the_cloud_prompt_ends_a_run_at_a_tool_or_a_refusal_it_does_not_name():
         assert f"`{tool}`" in body, tool   # `Agent` too: the second agent's tool, as some versions name `Task`
 
 
+def test_an_answer_too_large_to_show_never_ends_a_sweep():
+    """A cloud run once fetched ten mail threads at once, was told the answer was too large, and stopped with
+    nothing landed. The skill says how to go on, and the prompt that this is not the tripwire's refusal."""
+    skill = " ".join(text(SKILLS / "sweep" / "SKILL.md").split())
+    rule = skill.split("**An answer too large to show never ends a run.**", 1)[1].split(" - **", 1)[0]
+    assert "ask again for fewer" in rule and "`Read`, in parts" in rule and "what is missing" in rule and "under `left`" in rule
+    trip = " ".join(text(PROMPT).split()).split("**Tripwire.**", 1)[1].split("0. **Begin.**", 1)[0]
+    assert "too large to show is no refusal" in trip
+
+
 def test_the_cloud_sweep_names_the_attachment_commands_and_the_rows_they_read():
     for path in (PROMPT, SKILLS / "sweep" / "SKILL.md"):
         body = text(path)
