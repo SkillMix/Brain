@@ -178,3 +178,62 @@ def test_mint_scans_for_the_new_subject(tmp_path, monkeypatch):
     assert len(seen) == 1 and seen[0] is not None and seen[0].home == "lighthouse"
     row = next(s for s in report.steps if s.name == "codebases linked")
     assert row.done and row.result == "0 linked, 0 asked" and not row.needs_owner
+
+
+def test_an_online_mint_sets_the_repository_up_before_its_first_push(tmp_path, monkeypatch):
+    """The settings come after the mounts (the brain gets its read key) and before the fill is pushed, so CODEOWNERS
+    lands with it; the checks bind the owner's own account only after that push."""
+    import link
+    brain, ada = seeded(tmp_path)
+    data = yaml.safe_load((ada / "space.yaml").read_text(encoding="utf-8"))
+    data["mounts"] = [{"name": "brain", "repo": "https://github.com/lantern/brain", "path": str(brain)}]
+    (ada / "space.yaml").write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+    (ada / "_meta" / "state" / "template-origin.yaml").write_text("repo: lantern/brain-template\n", encoding="utf-8")
+    project = tmp_path / "spaces" / "lighthouse"
+    calls, main, pushed, secrets = [], {"space.yaml": "profile: template\n"}, {}, []
+
+    def fake(argv, dry_run=False, cwd=None):
+        argv = [str(a) for a in argv]
+        calls.append(argv)
+        line, code, out = " ".join(argv), 0, ""
+        if argv[:3] == ["gh", "repo", "view"]:
+            code = 1   # the name is free
+        elif argv[:3] == ["gh", "repo", "create"]:
+            onboard.copy_template(Path(__file__).resolve().parents[3], project)
+        elif argv[:3] == ["git", "submodule", "add"]:
+            make_space(Path(cwd) / argv[-1], profile="brain", name="brain")
+            (Path(cwd) / ".gitmodules").write_text(
+                f'[submodule "{argv[-1]}"]\n\tpath = {argv[-1]}\n\turl = {argv[-2]}\n', encoding="utf-8")
+        elif argv[:2] == ["git", "show"]:
+            out = main["space.yaml"]
+        elif argv[:2] == ["git", "push"]:
+            main["space.yaml"] = "profile: project\n"
+            pushed["CODEOWNERS"] = (project / ".github" / "CODEOWNERS").read_text(encoding="utf-8")
+        elif argv[:3] == ["gh", "api", "user"]:
+            out = "ada\n"
+        elif line.endswith(".permissions.admin") or line.endswith(".read_only"):
+            out = "true\n"
+        elif line.endswith(".private"):
+            out = "false\n"   # everyone who can push to the project can read the brain
+        return subprocess.CompletedProcess(argv, code, out, "")
+    monkeypatch.setattr(onboard, "run_cmd", fake)
+    monkeypatch.setattr(onboard, "gh_input", lambda args, text: secrets.append(args) or
+                        subprocess.CompletedProcess(args, 0, "", ""))
+    monkeypatch.setattr(onboard, "make_keypair", lambda title: ("private", "ssh-ed25519 " + "A" * 68))
+    monkeypatch.setattr(onboard, "register_sync", lambda *a, **k: {})
+    monkeypatch.setattr(link, "scan", lambda root, **k: {"linked": 0, "asked": 0, "skipped": ""})
+    report = mint.run(ada, seed="work/projects/lighthouse/kickoff", name="lighthouse", crew=["Ada Okafor"],
+                      online=True, org="lantern", home=tmp_path / "spaces")
+
+    def at(*words):
+        found = [i for i, c in enumerate(calls) if all(w in " ".join(c) for w in words)]
+        assert found, f"never called: {words}"
+        return found[0]
+    push = at("git push", "HEAD:main")
+    assert at("submodule add", "lantern/brain") < at("PATCH repos/lantern/lighthouse ", "allow_auto_merge=true") < push
+    assert at("PUT repos/lantern/lighthouse/branches/main/protection") < push
+    assert at("POST repos/lantern/brain/keys", "read_only=true") < push
+    assert secrets == [["secret", "set", onboard.DEPLOY_KEYS_SECRET, "--repo", "lantern/lighthouse"]]
+    assert "@ada" in pushed["CODEOWNERS"] and "@OWNER-LOGIN" not in pushed["CODEOWNERS"]
+    assert push < at("POST repos/lantern/lighthouse/branches/main/protection/enforce_admins")
+    assert not report.failed(), [s.row() for s in report.failed()]

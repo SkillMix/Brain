@@ -527,8 +527,8 @@ def commit_fill(report, dst, push, dry_run, repo=None) -> None:
 def hold_admins(report, dst, dry_run, repo=None) -> None:
     """Once the first fill is on main, the checks bind the person's own account too (`enforce_admins`): a run acting
     as them, a cloud run among them, then never pushes to main past the checks. The platform settings left it off
-    only for that one push. A main with no protection yet (a project minted before its platform settings, which
-    hold admins themselves) adds no step. The repository is `repo`, else origin's as `.git/config` names it; when
+    only for that one push. A main with no protection (GitHub refused it, and the platform settings' own row
+    says so) adds no step. The repository is `repo`, else origin's as `.git/config` names it; when
     neither says which, the hold is one failing row, never a gap nobody sees."""
     repo = repo or git_remote(dst)
     if not repo:
