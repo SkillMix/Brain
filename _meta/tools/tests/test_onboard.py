@@ -1879,7 +1879,7 @@ def test_new_spaces_get_enforce_admins(tmp_path, monkeypatch):
     held = calls.index(["gh", "api", "-X", "POST", "repos/ada/ada/branches/main/protection/enforce_admins"])
     assert pushed < held and not report.failed(), [s.row() for s in report.failed()]
     assert report.steps[-1].name == "admins held to the checks ada/ada"
-    main_says["hold"] = 1   # a project minted before its platform settings: nothing to hold yet, and nothing fails
+    main_says["hold"] = 1   # a main GitHub gave no protection: nothing to hold, and no second failing row
     main_says["space.yaml"] = "profile: template\n"
     steps = len(report.steps)
     onboard.commit_fill(report, ada, True, False)

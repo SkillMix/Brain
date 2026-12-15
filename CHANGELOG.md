@@ -7,10 +7,12 @@ the shape and ships its migration. Each choice behind a change has a line in
 
 ## [Unreleased]
 
-## [0.3.13] - 2026-12-14
+## [0.3.13] - 2026-12-15
 
 A space whose sync stopped because of an ignored folder lands its files again, and the daily
 chain has an hour and a half instead of an hour, so a computer with several spaces can finish it.
+A private space you approve is made in that session or stays on your list until it is, and a new
+project space gets its repository settings from the start.
 
 ### Changed
 
@@ -33,12 +35,31 @@ chain has an hour and a half instead of an hour, so a computer with several spac
   clone that a space lists as a codebase, so a project space that listed its own repository shut
   itself out. Once the move to the cloud has recorded a space, its own listing no longer counts;
   another space's listing still keeps a repository out, and so does any listing before the move.
+- **A private space the person approved is made, or stays in sight.** A yes to a planned space was
+  only recorded: Needs you hid the answered line, the sign skill never went on to make the space,
+  and the classify and mint skills disagreed on who does. Needs you now keeps the line, under the
+  same id, until the space exists or the person says no (`classify.mint_due`), and the sign,
+  classify and mint skills say the same: the session with the person makes it at once, a routine
+  never does.
+- **A minted project space gets its repository settings.** Mint applied them to corridors and vaults
+  only, so a new project space had no branch protection, no auto-merge, an unfilled
+  `.github/CODEOWNERS` and no read key for its brain mount until someone set them by hand. An online
+  mint now applies them after the mounts and before its first push. Spaces minted before are not
+  changed.
+- **A pull request pushed only once merges itself when the gate allows it.** `disarm` runs only on
+  a later push, and GitHub skips every job behind a skipped one unless its `if` names a status
+  function, so on a new pull request `gate` and `arm` never ran and it waited for a merge by hand
+  or a second push. Both now run when the run is not cancelled and the job before them succeeded.
+  Protected paths still wait for the owner.
 
 ### Upgrading
 
 Nothing to run by hand. A space whose sync was stopped lands everything that waited in its next
 runs, which can be many files at once. The sync does not untrack an ignored file that landed
 before: `git rm --cached <path>` does, when that is wanted.
+
+A pull request opened before this update that is green and still open needs one more push or a
+merge by hand. A project space minted before keeps the repository settings it has.
 
 ## [0.3.12] - 2026-12-06
 

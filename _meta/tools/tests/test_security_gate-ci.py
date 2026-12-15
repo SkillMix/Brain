@@ -661,6 +661,50 @@ def test_a_push_switches_off_an_earlier_arming_before_the_checks_can_pass():
     assert jobs["checks"]["needs"] == "mounts"
 
 
+def _job_runs(name: str, cancelled: bool = False, github: dict | None = None, **results: str) -> bool:
+    """Whether GitHub starts a job of checks.yml on a pull request, given the results of the jobs before it. An `if`
+    without a status function gets an implicit `success()`, false on a cancelled run and when any ancestor, not
+    only a direct one, was skipped."""
+    jobs = _wf("checks.yml")["jobs"]
+    condition = jobs[name]["if"]
+    if not re.search(r"\b(success|failure|cancelled|always)\(\)", condition):
+        if cancelled:
+            return False
+        ancestor = jobs[name].get("needs")
+        while ancestor:
+            if results[ancestor] != "success":
+                return False
+            ancestor = jobs[ancestor].get("needs")
+    values = {"github.event_name": "pull_request", "github.repository": "acme/space", "github.base_ref": "main",
+              "github.event.pull_request.head.repo.full_name": "acme/space",
+              "github.event.repository.default_branch": "main", "cancelled()": cancelled, **(github or {}),
+              **{f"needs.{job}.result": result for job, result in results.items()}}
+    expression = re.sub(r"cancelled\(\)|\b(?:github|needs)(?:\.\w+)+", lambda m: f"values[{m[0]!r}]", condition)
+    expression = re.sub(r"!(?!=)", " not ", expression.replace("&&", " and ").replace("||", " or "))
+    return eval(expression, {"values": values})
+
+
+@pytest.mark.parametrize("disarm", ["skipped", "success"])  # a pull request's first push, and a later one
+def test_a_green_pull_request_is_judged_and_armed_on_any_push(disarm):
+    before = {"disarm": disarm, "mounts": "success", "checks": "success"}
+    assert _job_runs("gate", **before)
+    assert _job_runs("arm", **before, gate="success")
+
+
+@pytest.mark.parametrize("disarm", ["skipped", "success"])
+def test_nothing_is_judged_or_armed_unless_the_job_before_it_succeeded(disarm):
+    before = {"disarm": disarm, "mounts": "success"}
+    for result in ("failure", "cancelled", "skipped"):
+        assert not _job_runs("gate", **before, checks=result), result
+        assert not _job_runs("arm", **before, checks="success", gate=result), result
+    green = {**before, "checks": "success", "gate": "success"}
+    for name in ("gate", "arm"):
+        assert not _job_runs(name, cancelled=True, **green), name
+        for github in ({"github.event_name": "push"}, {"github.base_ref": "other"},
+                       {"github.event.pull_request.head.repo.full_name": "fork/space"}):
+            assert not _job_runs(name, github=github, **green), (name, github)
+
+
 @template_only
 def test_codeowners_names_compiled_and_root_modules():
     lines = {line.split()[0] for line in (REPO / ".github" / "CODEOWNERS").read_text(encoding="utf-8").splitlines()

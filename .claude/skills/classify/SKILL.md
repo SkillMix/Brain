@@ -93,11 +93,13 @@ carries the notes to the brain and enforces the gate at every exit.
    answers.
 6. **Planned spaces.** A walled decision whose home does not exist yet is planned: an item on
    Needs you and an email to the person say the space is made after one window unless they say
-   no. For each `mint_due` entry, run the mint skill for that home and crew: the window passed
-   without a no, which counts as the person's ask. Platform grants (teams, channels, repository
-   access) stay the person's.
+   no. Each `mint_due` entry is ready: the person said yes, or the window passed without a no,
+   which counts as their ask. In a session with the person, run the mint skill for that home and
+   crew now. In a routine, leave it: Needs you names the space until it exists. Platform grants
+   (teams, channels, repository access) stay the person's.
 7. **Answers.** After a sign pass that answered `classify-*` items:
-   `python _meta/tools/classify.py <root> apply`.
+   `python _meta/tools/classify.py <root> apply`, then `pending` again and step 6, in the same
+   session: a yes to a planned space makes nothing until you do.
 8. Your run line in `_meta/state/runs.jsonl`: `{"routine": "classify", "at": "<ISO UTC>",
    "space": "<name>", "cost_tokens": <n>, "notes": {"asked": n, "decided": n, "checked": n,
    "obligations": n}}`.

@@ -1570,7 +1570,6 @@ def pending(root, now=None) -> dict:
     to_ask = sorted(p for p, ws in workspaces(reg).items() if p != mine and ws != space.name)
     import needs_you
     answered = needs_you.answered_ids(root)
-    given = _verdicts(root)
     skip = backlog_subjects(root)
     pack = {"default": default(space), "decide": [], "check": [], "owner_unknown": [], "crew": [], "mint_due": []}
     proposals = {str(_proposal(root, i).get("subject")) for i in _items(root)
@@ -1626,6 +1625,7 @@ def pending(root, now=None) -> dict:
                          "default": "it stays held here", "deadline": None, "depends": 0,
                          "payload": path.relative_to(root).as_posix(), "fingerprint": ""})
     # planned spaces: due once their window passed (or the person said yes); gone once they exist
+    pack["mint_due"] = mint_due(root, now)
     items, kept = _items(root), []
     for item in items:
         iid = str(item.get("id", ""))
@@ -1634,14 +1634,6 @@ def pending(root, now=None) -> dict:
             if reachable(space, plan.get("home")):
                 _drop_proposal(root, item)
                 continue
-            verb = (given.get(iid) or {}).get("verb")
-            try:
-                passed = now >= pages.parse_iso(item.get("deadline"))
-            except (TypeError, ValueError):
-                passed = False
-            if verb != "no" and (passed or verb in ("yes", "always")):
-                pack["mint_due"].append({"subject": plan.get("subject"), "home": plan.get("home"),
-                                         "crew": _ids(plan.get("crew")), "item": iid})
         kept.append(item)
     if len(kept) != len(items):
         _save_items(root, kept)
@@ -1650,6 +1642,29 @@ def pending(root, now=None) -> dict:
     target.write_text(json.dumps(pack, indent=2, ensure_ascii=False, default=str) + "\n", encoding="utf-8",
                       newline="\n")
     return pack
+
+
+def mint_due(root, now=None) -> list:
+    """The planned spaces to make now: the window passed without a no, or the person said yes, and
+    the space does not exist yet. `pending` hands them to the agent; Needs you names each of them
+    until it exists, its answer given or not (`needs_you.collect`)."""
+    root = Path(root)
+    space = spaceyaml.load(root)
+    now = now or space.now()
+    given, out = _verdicts(root), []
+    for item in _items(root):
+        plan, iid = _proposal(root, item), str(item.get("id", ""))
+        if not iid.startswith("classify-mint-") or not plan.get("home") or reachable(space, plan["home"]):
+            continue
+        verb = (given.get(iid) or {}).get("verb")
+        try:
+            passed = now >= pages.parse_iso(item.get("deadline"))
+        except (TypeError, ValueError):
+            passed = False
+        if verb != "no" and (passed or verb in ("yes", "always")):
+            out.append({"subject": plan.get("subject"), "home": plan.get("home"),
+                        "crew": _ids(plan.get("crew")), "item": iid})
+    return out
 
 
 # ----- the person's answers -----------------------------------------------------------------------
