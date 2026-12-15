@@ -124,7 +124,9 @@ back; you do the research, the write-ups and every bit of the filing.
     `- <YYYY-MM-DD> <route|distill|all> [<subject>]: <the lesson, as a rule> (from: <the
     person's words, short>)`. The router, distill and the brief read it every run, so the same
     correction is never needed twice.
-12. Receipt in one line: signed, edited, declined, deferred, refused, questions answered and
+12. **Answers that start work.** When a `classify-*` item was answered, follow the classify skill's
+    steps 7 and 6 now: a yes to a private space is done only when the space exists.
+13. Receipt in one line: signed, edited, declined, deferred, refused, questions answered and
     parked, standing choices added, lessons.
 
 ## An item of another space

@@ -14,8 +14,9 @@ member may read that a colleague outside may not.
   (a channel, a tracker, a client thread) needs a home, a recurring group shares it.
 - Resume: a receipt `_meta/state/mint-<name>.yaml` exists; the tool continues from it.
 - A walled classification planned this space (`mint_due` in `classify.py pending`): the person
-  was told and the window passed without a no, which counts as their ask. The seed is the
-  subject's desk folder; the crew is the classification's.
+  said yes, or was told and the window passed without a no, which counts as their ask. Do it in
+  the session where you see it. The seed is the subject's desk folder; the crew is the
+  classification's, each given to `--crew` by their name in the registry, not their id.
 
 A corridor for requests between two spaces: `python _meta/tools/mint.py <root> --channel
 <other space root>` creates the `channel` space (both names in `between`, read by those two

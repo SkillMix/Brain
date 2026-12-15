@@ -393,6 +393,36 @@ def test_walled_without_a_space_plans_a_mint_after_a_window(tmp_path):
     assert due == [{"subject": "tide", "home": "tidewater", "crew": ["ada", "ben"], "item": plan["id"]}]
 
 
+def test_an_approved_space_stays_on_needs_you_until_it_exists(tmp_path):
+    """A yes hid the item and made nothing, so an approved space was forgotten for weeks."""
+    import needs_you
+    _, ws = brain_and(tmp_path, [{"id": "tide", "kind": "clients", "title": "Tide", "owner": "Ada Okafor"}], "ada")
+    root = ws["ada"]
+    classify.decide(root, "tide", "walled", "a confidentiality agreement", evidence=["m-9"],
+                    crew=["ada", "ben"], home="tidewater", now=AT)
+    iid = [i["id"] for i in items(root) if i["id"].startswith("classify-mint-tide")][0]
+
+    def line(now=AT):
+        return [i.text for i in needs_you.collect(root, now=now, online=False) if i.id == iid]
+
+    assert line()[0].startswith("Make the private space tidewater")          # asked, inside its window
+    due = ["The private space tidewater is due and not made yet"]
+    assert line(AT + dt.timedelta(hours=25)) == due                          # nobody said no in time
+    answer(root, iid, "yes")
+    classify.apply_verdicts(root, now=AT)
+    assert line() == due
+    answer(root, iid, "no")                                                  # a later no still cancels it
+    assert line() == [] and classify.mint_due(root, AT) == []
+    answer(root, iid, "yes")
+    assert line() == due
+    mounted = make_space(tmp_path / "tidewater", profile="project", name="tidewater", owner="Ada Okafor")
+    space = spaceyaml.load(root)
+    space.data["mounts"] = space.mounts + [{"name": "tidewater", "repo": None, "path": str(mounted)}]
+    spaceyaml.save(space)
+    assert line() == []                                                      # made: the answer hides it
+    assert classify.pending(root, now=AT)["mint_due"] == [] and items(root) == []
+
+
 def test_announce_sends_the_workspace_note_once(tmp_path):
     _, ws = brain_and(tmp_path, [], "ada", "chloe")
     path = classify.announce(ws["chloe"], now=AT)
