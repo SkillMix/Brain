@@ -7,6 +7,14 @@ the shape and ships its migration. Each choice behind a change has a line in
 
 ## [Unreleased]
 
+### Fixed
+
+- **A minted project space gets its repository settings.** Mint applied them to corridors and vaults
+  only, so a new project space had no branch protection, no auto-merge, an unfilled
+  `.github/CODEOWNERS` and no read key for its brain mount until someone set them by hand. An online
+  mint now applies them after the mounts and before its first push. Spaces minted before are not
+  changed.
+
 ## [0.3.12] - 2026-12-06
 
 One mail, message or meeting that two colleagues' rooms both released now counts once where it
