@@ -28,6 +28,7 @@ land nothing, and end with one line that names the tool or the refusal in plain 
 are the ones its Proof section tries, in a proof run alone, and GitHub's answer that access to a repository "is not
 enabled for this session" (step 1). A command refused because it is not in this prompt's shape (a relative path,
 two commands joined) is your slip: write it once more in that shape; refused again, it ends the run too.
+An answer that is too large to show is no refusal: ask for fewer records, as the sweep skill says, and go on.
 
 0. **Begin.** The task's prompt gives the begin command: run it first, exactly as written, as one command, and
    only once. When it is refused or exits with anything but 0, stop: write nothing and land nothing. Its JSON
