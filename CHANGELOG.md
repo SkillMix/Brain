@@ -15,6 +15,16 @@ the shape and ships its migration. Each choice behind a change has a line in
   same id, until the space exists or the person says no (`classify.mint_due`), and the sign,
   classify and mint skills say the same: the session with the person makes it at once, a routine
   never does.
+- **A minted project space gets its repository settings.** Mint applied them to corridors and vaults
+  only, so a new project space had no branch protection, no auto-merge, an unfilled
+  `.github/CODEOWNERS` and no read key for its brain mount until someone set them by hand. An online
+  mint now applies them after the mounts and before its first push. Spaces minted before are not
+  changed.
+- **A pull request pushed only once merges itself when the gate allows it.** `disarm` runs only on
+  a later push, and GitHub skips every job behind a skipped one unless its `if` names a status
+  function, so on a new pull request `gate` and `arm` never ran and it waited for a merge by hand
+  or a second push. Both now run when the run is not cancelled and the job before them succeeded.
+  Protected paths still wait for the owner.
 
 ## [0.3.12] - 2026-12-06
 

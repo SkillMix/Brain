@@ -481,8 +481,9 @@ def run(root, seed, name, crew, online, org=None, home=None, dry_run=False,
     report.add(f"platform team {name}-crew", False, f"gh api orgs/{org or '<org>'}/teams/{name}-crew",
                "proposed on Needs you; the owner creates it", needs_owner=True)
     phases["needs_you"] = True
-    if online:
-        onboard.commit_fill(report, dst, True, dry_run)
+    if online:   # after the mounts, whose read keys it makes, and before the push, so CODEOWNERS lands with the fill
+        onboard.platform_settings(report, dst, repo, org, dry_run)
+        onboard.commit_fill(report, dst, True, dry_run, repo)
     # the fill has landed: every crew member's workspace mounts the project, read-only
     mount_in_crew(report, dst, name, f"https://github.com/{repo}" if online and repo else None,
                   crew_of(spaceyaml.load(dst)), near=(root,), home=home, online=online, dry_run=dry_run)
