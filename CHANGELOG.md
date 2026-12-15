@@ -7,6 +7,14 @@ the shape and ships its migration. Each choice behind a change has a line in
 
 ## [Unreleased]
 
+### Fixed
+
+- **A pull request pushed only once merges itself when the gate allows it.** `disarm` runs only on
+  a later push, and GitHub skips every job behind a skipped one unless its `if` names a status
+  function, so on a new pull request `gate` and `arm` never ran and it waited for a merge by hand
+  or a second push. Both now run when the run is not cancelled and the job before them succeeded.
+  Protected paths still wait for the owner.
+
 ## [0.3.12] - 2026-12-06
 
 One mail, message or meeting that two colleagues' rooms both released now counts once where it
