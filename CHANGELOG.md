@@ -20,6 +20,13 @@ the shape and ships its migration. Each choice behind a change has a line in
   denies editing it and the hook refuses any command that names it. Merge, rebase, reset,
   checkout and `gh pr merge` stay denied.
 
+### Fixed
+
+- **Releases leave again after a release pull request merges.** GitHub deletes a release branch
+  once its pull request is merged, but the release clone still remembered it, so every later
+  push failed its lease (`stale info`) and nothing left the queue: every run counted its
+  items as failed. `publish()` now fetches with `--prune`.
+
 ## [0.3.13] - 2026-12-15
 
 A space whose sync stopped because of an ignored folder lands its files again, and the daily
