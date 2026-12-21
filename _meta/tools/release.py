@@ -935,7 +935,8 @@ def publish(checkout: Path, slug: str, source: str, write) -> int | None:
     """
     git = ["git", "-C", str(checkout)]
     branch = f"release/{slug}"
-    subprocess.run(git + ["fetch", "origin", "--no-recurse-submodules"], check=True)
+    # --prune: a merged release branch GitHub deleted would otherwise fail the lease below
+    subprocess.run(git + ["fetch", "--prune", "origin", "--no-recurse-submodules"], check=True)
     listed = subprocess.run(["gh", "pr", "list", "--head", branch, "--state", "open",
                              "--json", "number"], cwd=str(checkout), check=False,
                             capture_output=True, text=True)
