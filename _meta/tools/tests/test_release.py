@@ -307,13 +307,51 @@ def test_publish_runs_git_as_argument_lists(tmp_path, monkeypatch):
     assert written == [1]
     flat = [" ".join(a) for a in seen]
     assert all(isinstance(a, list) for a in seen)
-    assert flat[0].startswith(f"git -C {checkout} fetch origin --no-recurse-submodules")
+    assert flat[0].startswith(f"git -C {checkout} fetch --prune origin --no-recurse-submodules")
     assert f"git -C {checkout} checkout -q -B release/ada origin/main" in flat
     assert any(a[:4] == ["git", "-C", str(checkout), "add"] for a in seen)
     assert f"git -C {checkout} commit -q -m chore: release" in flat
     assert any("push" in a and "--force-with-lease" in a and "release/ada" in a for a in seen)
     assert any(a[:3] == ["gh", "pr", "create"] and "--base" in a and "main" in a for a in seen)
     assert not any("stable" in piece for piece in flat)
+
+
+def test_publish_after_merged_branch_was_deleted(tmp_path, monkeypatch):
+    # GitHub deletes a release branch once its pull request merges; a clone that still
+    # remembers it made every later --force-with-lease push fail ("stale info").
+    for key in ("GIT_AUTHOR_NAME", "GIT_COMMITTER_NAME"):
+        monkeypatch.setenv(key, "Test")
+    for key in ("GIT_AUTHOR_EMAIL", "GIT_COMMITTER_EMAIL"):
+        monkeypatch.setenv(key, "test@example.com")
+    real_run = subprocess.run
+
+    def git(*args, cwd=None):
+        return real_run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True)
+
+    remote, seed, checkout = tmp_path / "remote.git", tmp_path / "seed", tmp_path / "checkout"
+    git("init", "-q", "--bare", "-b", "main", str(remote))
+    git("clone", "-q", str(remote), str(seed))
+    (seed / "README.md").write_text("x\n", encoding="utf-8")
+    git("add", "README.md", cwd=seed)
+    git("commit", "-q", "-m", "seed", cwd=seed)
+    git("push", "-q", "origin", "HEAD:main", "HEAD:release/ada", cwd=seed)
+    git("clone", "-q", str(remote), str(checkout))
+    git("push", "-q", "origin", "--delete", "release/ada", cwd=seed)
+
+    def fake_run(args, **kwargs):
+        if args[0] == "gh":
+            out = "[]\n" if args[:3] == ["gh", "pr", "list"] else "https://example.com/pull/7\n"
+            return subprocess.CompletedProcess(args, 0, stdout=out, stderr="")
+        return real_run(args, **kwargs)
+
+    monkeypatch.setattr(release.subprocess, "run", fake_run)
+
+    def write():
+        (checkout / "_inbound").mkdir(exist_ok=True)
+        (checkout / "_inbound" / "p-00000001.md").write_text("released\n", encoding="utf-8")
+
+    assert release.publish(checkout, "ada", "ada", write) == 7
+    assert "_inbound/p-00000001.md" in git("ls-tree", "-r", "--name-only", "release/ada", cwd=remote).stdout
 
 
 def test_main_cli(tmp_path, monkeypatch, capsys):
