@@ -104,8 +104,6 @@
       "Grep"
     ],
     "deny": [
-      "Bash(git commit*)",
-      "Bash(git push*)",
       "Bash(git merge*)",
       "Bash(git rebase*)",
       "Bash(git reset*)",
@@ -113,7 +111,22 @@
       "Bash(gh pr merge*)",
       "Bash(rm -rf*)",
       "Bash(curl*)",
-      "Bash(git *--output*)"
+      "Bash(git *--output*)",
+      "Edit(~/.spaces/owner-git.yaml)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "in=$(cat); case \"$in\" in *git*) ;; *) exit 0 ;; esac; for py in python3 python; do printf '%s' \"$in\" | \"$py\" -I \"$CLAUDE_PROJECT_DIR/_meta/tools/owner_git.py\"; s=$?; if [ $s -eq 0 ] || [ $s -eq 2 ]; then exit $s; fi; done; echo \"owner_git could not run, so this git command is refused\" >&2; exit 2",
+            "timeout": 30
+          }
+        ]
+      }
     ]
   }
 }

@@ -7,6 +7,19 @@ the shape and ships its migration. Each choice behind a change has a line in
 
 ## [Unreleased]
 
+### Changed
+
+- **The owner can let an agent commit and push its own branch.** The profile denied `git commit`
+  and `git push` outright, and a deny in any settings scope cannot be lifted by an allow in
+  another, so every template pull request ended with the owner landing it by hand. Those two
+  denies are now a hook (`owner_git.py`): a commit or push goes through only when the person's
+  own `~/.spaces/owner-git.yaml` says `on: yes` and names the checkout's GitHub repository
+  (`repos: owner/name`), the branch is not `main` or `master`, and a push is
+  `git push [-u] origin <the current branch>` with no force. Without that file nothing changes:
+  every commit and push is refused, as before. Only the person writes the file: the profile
+  denies editing it and the hook refuses any command that names it. Merge, rebase, reset,
+  checkout and `gh pr merge` stay denied.
+
 ## [0.3.13] - 2026-12-15
 
 A space whose sync stopped because of an ignored folder lands its files again, and the daily
