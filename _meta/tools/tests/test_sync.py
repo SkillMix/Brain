@@ -57,7 +57,8 @@ def run_lines(clone: Path) -> list:
 @pytest.fixture
 def repo(tmp_path, monkeypatch):
     config = tmp_path / "gitconfig"
-    config.write_text('[protocol "file"]\n\tallow = always\n', encoding="utf-8")
+    # maintenance: `Run.merge_rules` says why; here for the clones and the origin no sync runs in
+    config.write_text('[protocol "file"]\n\tallow = always\n[maintenance]\n\tautoDetach = false\n', encoding="utf-8")
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     monkeypatch.setenv("GIT_TERMINAL_PROMPT", "0")
@@ -972,6 +973,19 @@ def test_the_record_merge_rule_is_written_into_the_spaces_own_git_once(repo):
     assert run(repo, "--dry-run") == 0 and attributes.read_text(encoding="utf-8") == "*.bin binary"
     assert run(repo) == 0 and run(repo) == 0
     assert attributes.read_text(encoding="utf-8") == "*.bin binary\n" + "".join(f"{r}\n" for r in sync.MERGE_RULES)
+
+
+def test_git_never_repacks_the_space_in_the_background(repo, tmp_path, monkeypatch):
+    """git 2.54 loses the lock of a repack it runs in the background, and two at once can delete the newest commit:
+    from the sync's first commit on, git waits for its own repack, whoever starts it."""
+    trace = tmp_path / "trace"
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)   # the fixture's own has the setting too
+    monkeypatch.setenv("GIT_TRACE", str(trace))
+    write(repo / "work" / "notes.md", "# Notes\n\nedited\n")
+    assert run(repo) == 0
+    git(repo, "commit", "-q", "--allow-empty", "-m", "the person's own")
+    repacks = [line for line in trace.read_text(encoding="utf-8").splitlines() if "maintenance run" in line]
+    assert repacks and not [line for line in repacks if "--detach" in line]
 
 
 def test_an_attributes_file_that_is_not_utf8_still_gets_the_rule_and_the_sync_runs(repo):

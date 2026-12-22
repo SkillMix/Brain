@@ -7,6 +7,13 @@ the shape and ships its migration. Each choice behind a change has a line in
 
 ## [Unreleased]
 
+### Fixed
+
+- **git no longer loses a commit while it tidies up a space.** In the background, git 2.54 can
+  repack one repository twice at the same time and then delete the newest commit: the sync said
+  `push failed`, and the space's git pointed at a commit that was gone. The sync now lets git
+  repack a space only in the foreground (`maintenance.autoDetach`), as it always does on Windows.
+
 ## [0.3.14] - 2026-12-22
 
 Sessions start on your question: the Needs you list no longer runs at their start, and the

@@ -61,6 +61,7 @@ def marks(mail: str, calls: str, at: str) -> str:
 
 def merge_in(clone: Path) -> dict:
     run = sync.Run(clone, clone / ".git", sync.parse(["--root", str(clone)]))
+    run.merge_rules()
     run.merge_in()
     return run.notes
 
