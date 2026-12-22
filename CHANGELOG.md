@@ -7,6 +7,13 @@ the shape and ships its migration. Each choice behind a change has a line in
 
 ## [Unreleased]
 
+### Changed
+
+- **The template tests its tools as a space too.** Twice a test that only the template can pass kept
+  the update of every space red, and with it the repairs it carried. The template's checks now run
+  the tool tests a second time, in a space made of what an update brings, and a pull request lands
+  by itself only when both runs pass.
+
 ### Fixed
 
 - **git no longer loses a commit while it tidies up a space.** In the background, git 2.54 can
