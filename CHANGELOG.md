@@ -11,7 +11,8 @@ the shape and ships its migration. Each choice behind a change has a line in
 
 Sessions start on your question: the Needs you list no longer runs at their start, and the
 morning briefing now puts what leaves by itself first. Releases to other spaces leave again after
-a merge, and a mail answer that is too large no longer ends a sweep.
+a merge, one that did not arrive comes back to you, and a mail answer that is too large no longer
+ends a sweep.
 
 ### Changed
 
@@ -34,6 +35,28 @@ a merge, and a mail answer that is too large no longer ends a sweep.
   limit, the sweep asks again for fewer records, down to one, and reads one that is still too
   large in parts. What it cannot read in full is kept with a line that says what is missing, and
   is named in the run line.
+- **An update passes a space's own checks again.** Two of the tests that travel with every update
+  can only pass in the template: one copies the whole repository as the template, the other scans
+  the template's own docs. In a space they failed and kept the update red. They now run in the
+  template only.
+- **A release that did not arrive comes back to you.** An item counted as released once its pull
+  request merged, also when a later push had taken it out of that pull request. `confirm_sent()`
+  now looks for each item among the files the pull request carried. One that is missing is held as
+  `not landed` and shows on the health line, and `requeue` sends it again. When GitHub does not say
+  whether a release is still open, `publish()` stops instead of pushing over it, and the items wait
+  for the next run.
+- **A new version of a page no longer becomes a second page.** A released page is filed under its id
+  at its home, so a draft begun from it there named a file the signer's space does not have, and a
+  yes made a second page in both spaces. The draft now lands on the space's own page with that id.
+- **A link that will not work is named before you say yes.** The read-back lists each link the page's
+  new home cannot reach. Its checks refuse such a link, and every page in the same delivery with it.
+- **Fewer useless test questions.** A question that needed steering is proposed as a test question
+  only when the test can read a page that answered it. A yes without facts takes them from those
+  pages alone (a PDF among the sources made it fail), and a question already in the set is not added
+  again.
+- **The secrets scan no longer calls a folder or a mistyped name clean.** Given one, `scan.py` read
+  nothing and ended well. It now stops with an error. The checks on a pull request never had this:
+  they name every file.
 
 ## [0.3.13] - 2026-12-15
 

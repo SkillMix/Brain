@@ -71,7 +71,9 @@ back; you do the research, the write-ups and every bit of the filing.
    word, the path to the full text, and `python _meta/tools/sign.py <root> read-back <id>
    --body <id>=_scratch/sign/<id>.md`, which prints the text, its `fingerprint:` and `base:`,
    with the heading ending "(your edit)". A page with nothing to change: `sign.py <root>
-   read-back <id>`. Add one line per question a record settled since the page was last read
+   read-back <id>`. A line `take out its link to <id> first` names a link the page's new home
+   cannot reach and would refuse: write the page up again without that link, its words kept, and
+   read it back again. Add one line per question a record settled since the page was last read
    back or signed (`list <subject> --state all --json`, by `updated_at`): "settled by <record>:
    <answer>". Never hold read-backs back for a pile at the end.
 6. **One word per page.** Each read-back takes its own yes, no or later from the person

@@ -306,6 +306,8 @@ def read_back(root, selection, bodies: dict | None = None) -> str:
             body = _text_of(entry, edit if edited else None)
             if body != pages.normalize(edit if edited else entry.body):
                 lines.append("the New evidence list is for your review and does not land")
+            lines += [f"take out its link to {pid} first: {destination} has no such page"
+                      for pid in _dead_links(root, body, destination)]
             fingerprint = pages.fingerprint(body)
         else:
             body, fingerprint = entry.item.text, entry.item.fingerprint
@@ -315,6 +317,22 @@ def read_back(root, selection, bodies: dict | None = None) -> str:
         lines += ["", pages.normalize(body) if body.strip() else "(no text)\n"]
         parts.append("\n".join(lines))
     return "\n".join(parts)
+
+
+def _dead_links(root: Path, body: str, destination) -> list:
+    """The pages `body` links to that `destination` cannot reach: a dead link fails the check there, and
+    with it everything in the same delivery. It reaches its own pages and those of the spaces it mounts,
+    which are not on disk inside a mount, so they are read from this space's mount of the same name."""
+    import ids
+    space, links = spaceyaml.load(root), dict.fromkeys(pages.id_links(body))
+    home = space.space_root(str(destination or "")) if links else None
+    if home is None:
+        return []
+    bases = [home, *(space.space_root(m.get("name")) for m in spaceyaml.load(home).mounts)]
+    # shortcut: the saved indexes, so a page that landed there since their last status run is named too;
+    # scan the pages if that happens often
+    known = {pid for base in bases if base is not None for pid in ids.table(base)}
+    return [pid for pid in links if pid not in known]
 
 
 def _where(root: Path, entry: Found) -> str:
@@ -509,6 +527,11 @@ def dest_of(root, fm: dict, path: Path, now: dt.datetime, *, record: bool = Fals
     kind = rel.split("/")[1]
     if kinds is not None and not record and kind not in kinds:
         raise pages.UnsafePath(f"target {ascii(rel)[:90]}: {ascii(kind)} is not one of this space's kinds")
+    stem = rel.rsplit("/", 1)[1][:-3]
+    if not record and not fm.get("released_from") and pages.is_page_id(stem) and not (Path(root) / rel).exists():
+        # a draft begun from the page at its home, where a page is filed under its id: here it has its own name
+        import ids
+        rel = ids.scan(root, roots=[f"knowledge/{k}" for k in kinds or [kind] if k != "sources"]).get(stem, rel)
     return pages.confine(root, rel, zones=("knowledge/",), guarded=True, what="target")
 
 
@@ -613,6 +636,8 @@ def _candidate(root, space, entry: Found, item_id, verb, note, by, now, report: 
         fm["id"] = old_fm.get("id") or fm.get("id")
         fm.update({k: old_fm[k] for k in KEPT_ON_RESIGN if k in old_fm and k not in fm})
         fm.update(provenance_kept(old_fm, fm))
+    elif not fm.get("released_from") and pages.is_page_id(target.stem):   # an edit of a page only its home has
+        fm["id"] = target.stem
     pid = str(fm.get("id") or path.stem)
     if fm.get("id"):
         pages.check_page_id(pid)

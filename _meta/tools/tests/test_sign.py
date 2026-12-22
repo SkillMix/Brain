@@ -9,7 +9,8 @@ import pages
 import sign
 import spaceyaml
 import validate
-from conftest import NOW, make_space, write_page
+from conftest import NOW, make_space, mount_brain, write_page
+from test_sweep import mount
 
 BODY = "Harbor goes live on 3 November.\n"
 
@@ -101,6 +102,52 @@ def test_signing_an_edit_of_a_signed_page_keeps_its_id_contested_and_release_fie
     assert fm["contested"] == ["conflict-1"]
     assert {k: fm.get(k) for k in released} == released
     assert ids.scan(root)["p-00000101"] == "knowledge/projects/harbor/harbor.md"
+
+
+@pytest.mark.parametrize("own", ["projects", "clients"])   # clients: here its kind changed since it left
+def test_a_draft_begun_from_the_page_at_its_home_edits_that_page_and_makes_no_second_one(tmp_path, own):
+    # Seen live: landing files a page released from here under its id, so the next draft (distill reads the
+    # page at its home) named a file this space does not have, and a yes made a second page, here and there.
+    root = make_space(tmp_path / "ada")
+    page = f"knowledge/{own}/harbor/harbor.md"
+    candidate(root, target=page)
+    sign.apply(root, {"p-00000101": "yes"}, by="Ada Okafor", now=NOW)
+    (root / "_outbound/queue/p-00000101.md").unlink()   # it left, and landed as p-00000101.md
+    text = "Harbor goes live on 9 November.\n"
+    candidate(root, id="p-00000102", target="knowledge/projects/harbor/p-00000101.md", body=text)
+    assert f"it lands at {page}, over p-00000101" in sign.read_back(root, ["p-00000102"])
+    sign.apply(root, {"p-00000102": "yes"}, by="Ada Okafor", now=NOW)
+    (there,) = (root / "knowledge").rglob("harbor/*.md")
+    fm, body = pages.read(there)
+    assert there == root / page and fm["id"] == "p-00000101" and body == text
+    assert [p.stem for p in (root / "_outbound/queue").glob("*.md")] == ["p-00000101"]
+
+
+def test_a_draft_of_a_page_only_its_home_has_leaves_under_that_pages_id(tmp_path):
+    root = make_space(tmp_path / "ada")
+    candidate(root, id="p-00000103", target="knowledge/projects/harbor/p-00000104.md")
+    sign.apply(root, {"p-00000103": "yes"}, by="Ada Okafor", now=NOW)
+    # an edit of the page there, so its signer there decides, and not a second page beside it
+    assert [p.stem for p in (root / "_outbound/queue").glob("*.md")] == ["p-00000104"]
+    assert pages.read(root / "knowledge/projects/harbor/p-00000104.md")[0]["id"] == "p-00000104"
+
+
+@pytest.mark.parametrize("home", ["northwind", "harbor"])   # the brain, and a project that mounts it
+def test_the_read_back_names_a_link_the_pages_new_home_cannot_reach(tmp_path, home):
+    # Seen live: a page linked to its subject's status page, which only the signer's space has. The checks
+    # at its new home refused it, and every signed page in the same delivery with it.
+    brain = make_space(tmp_path / "brain", profile="brain", name="northwind")
+    write_page(brain, "knowledge/topics/rules/rule.md", id="p-00000302", title="Rule")
+    harbor = make_space(tmp_path / "harbor", profile="project", name="harbor")
+    mount_brain(harbor, tmp_path / "nowhere")   # a mount inside a mount is not on disk
+    root = make_space(tmp_path / "ada")
+    mount_brain(root, brain)
+    mount(root, "harbor", harbor)
+    write_page(root, "live/subjects/harbor.md", id="p-00000301", type="snapshot", title="Harbor")
+    candidate(root, dest=home, body="See the [status]" "(id:p-00000301) and [the rule]" "(id:p-00000302).\n")
+    text = sign.read_back(root, ["p-00000101"])
+    assert f"take out its link to p-00000301 first: {home} has no such page" in text
+    assert "its link to p-00000302" not in text
 
 
 def flagged_page(root, **fm):
