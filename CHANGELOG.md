@@ -7,6 +7,12 @@ the shape and ships its migration. Each choice behind a change has a line in
 
 ## [Unreleased]
 
+## [0.3.14] - 2026-12-22
+
+Sessions start on your question: the Needs you list no longer runs at their start, and the
+morning briefing now puts what leaves by itself first. Releases to other spaces leave again after
+a merge, and a mail answer that is too large no longer ends a sweep.
+
 ### Changed
 
 - **A session starts on your question.** No session runs the Needs you list at its start any more:
@@ -24,6 +30,10 @@ the shape and ships its migration. Each choice behind a change has a line in
   once its pull request is merged, but the release clone still remembered it, so every later
   push failed its lease (`stale info`) and nothing left the queue: every run counted its
   items as failed. `publish()` now fetches with `--prune`.
+- **A mail answer that is too large no longer ends a sweep.** When a connector's answer is over the
+  limit, the sweep asks again for fewer records, down to one, and reads one that is still too
+  large in parts. What it cannot read in full is kept with a line that says what is missing, and
+  is named in the run line.
 
 ## [0.3.13] - 2026-12-15
 
