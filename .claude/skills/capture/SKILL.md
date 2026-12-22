@@ -1,6 +1,6 @@
 ---
 name: capture
-description: The personal instruction's behaviour - from any repository a session runs in, journal durable context into the person's own space's daily note, show Needs you in the first session of the day, log answered questions, and never commit. Always on for a person with a personal space; never in a project space of its own.
+description: The personal instruction's behaviour - from any repository a session runs in, journal durable context into the person's own space's daily note, log answered questions, and never commit. Always on for a person with a personal space; never in a project space of its own.
 ---
 
 # capture: follows the person, not the repository
@@ -18,10 +18,7 @@ journal.
 ## Run
 
 No tool. The instruction gives `<space root>`; then:
-1. Session start: `python _meta/tools/needs_you.py <space root> --once-a-day`; when it prints a
-   list, show it in your first reply ("three things need you: ..."). Later sessions that day
-   print nothing. Answers go through the sign skill.
-2. During the session, append to the daily note
+1. During the session, append to the daily note
    `<space root>/journal/<yyyy>/<mm>/<yyyy>-<mm>-<dd>.md` (today on the person's clock;
    when new, start it with a `# <yyyy>-<mm>-<dd>` heading): one dated line per durable
    item: a decision and its reason, a fact learned, a commitment, a position, a correction
@@ -43,10 +40,13 @@ No tool. The instruction gives `<space root>`; then:
    An entry about a project or client homed elsewhere may reach that home in the day's digest
    (the route skill); one the person wants kept here gains a line `private: yes`.
    Read the file first; append; never rewrite what is there.
-3. A question answered with more than one lookup: its answer and sources as one entry, plus
+2. A question answered with more than one lookup: its answer and sources as one entry, plus
    the question log entry (the query skill).
-4. Stop. The sync script commits within 15 minutes; distill proposes from the journal at
+3. Stop. The sync script commits within 15 minutes; distill proposes from the journal at
    the next sweep; the person signs.
+
+Do not open Needs you at the start of a session: the morning briefing carries its counts, and the
+sign skill shows the list when the person asks what needs them.
 
 ## The usage reading, in the desktop app
 

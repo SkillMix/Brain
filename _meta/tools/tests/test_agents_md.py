@@ -92,9 +92,10 @@ def test_help_prints_usage_and_writes_nothing(tmp_path, monkeypatch, capsys):
     assert not (root / "AGENTS.md").exists()
 
 
-def test_session_start_shows_needs_you_once_a_day(tmp_path):
-    root = make_space(tmp_path / "ada")
-    assert "needs_you.py --once-a-day" in agents_md.render(root)
+def test_session_start_never_runs_needs_you(tmp_path):
+    """The morning briefing carries the list; a session opens it only when the person asks (sign)."""
+    for profile in ("personal", "project"):
+        assert "needs_you.py" not in agents_md.render(make_space(tmp_path / profile, profile=profile))
 
 
 @template_only

@@ -89,12 +89,6 @@ KINDS_INTRO = {
     "channel": "A channel holds no pages of its own; the kinds below are the company's vocabulary, "
                "declared once in the brain, for the records that pass through:",
 }
-NEEDS_YOU_FALLBACK = (
-    "Before anything else, show Needs you: run `python _meta/tools/needs_you.py --once-a-day` and "
-    "read its lines to the person, each with its recommendation and its default; then do the work. "
-    "It prints in the day's first session only; later sessions print nothing. A scheduled routine "
-    "skips this."
-)
 
 
 def _template(root: Path) -> str:
@@ -116,13 +110,13 @@ CAPTURE = {
 }
 
 
-def _needs_you(root: Path, profile: str = "") -> str:
-    """What a session does first and how it captures, for this space's profile. The user-level
+def _session_start(profile: str = "") -> str:
+    """How a session captures, for this space's profile. Nothing runs at its start: the morning
+    briefing carries Needs you, and the person asks for the list (the sign skill). The user-level
     personal instruction (`_meta/templates/personal-instruction.md`) is installed by onboard
     with the person's workspace path; it is never copied in here."""
     capture = CAPTURE["personal" if profile == "personal" else "other"]
-    return (NEEDS_YOU_FALLBACK + "\n\n" + capture + "\n\nNever commit, push or merge: the sync script "
-            "lands files.")
+    return capture + "\n\nNever commit, push or merge: the sync script lands files."
 
 
 def render(root) -> str:
@@ -141,7 +135,7 @@ def render(root) -> str:
         never_text = NEVER
     text = _template(root).format(
         name=space.name, profile=profile, owner=space.owner or "unset",
-        zones="\n".join(zones), never=never_text, needs_you=_needs_you(root, profile), kinds="\n".join(kinds))
+        zones="\n".join(zones), never=never_text, needs_you=_session_start(profile), kinds="\n".join(kinds))
     return text.replace("\r\n", "\n").rstrip("\n") + "\n"
 
 

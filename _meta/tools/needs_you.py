@@ -23,7 +23,8 @@ raise one (SECURITY_WRITERS), and one anywhere else is a `request` that cannot s
 
 `--once-a-day` shows the list in the first session of the person's day only: it keeps the
 local date it last printed in `_meta/state/private/needs-you-shown` and prints nothing
-again that day. Before it lists, the command pins the verdict cut-over in a space with no
+again that day. Nothing in the template runs it any more (the morning briefing carries the list);
+it stays for personal instructions installed before 2026-12-22, which call it. Before it lists, the command pins the verdict cut-over in a space with no
 verdict store yet (`status.pin_cutover`), so the answers given before the store keep counting.
 """
 from __future__ import annotations

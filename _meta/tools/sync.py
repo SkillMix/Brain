@@ -1474,7 +1474,7 @@ class Run:
         """One Needs-you item for everything stale.yaml says did not run in time: a chain that did not start, a
         stage past its window (`not_started`), a mount held for a week (`pins_held`). The health line and the
         briefing show stale.yaml too, but the daily chain writes both, and it is the first thing to stop: this
-        item is the sync's own, and the session start reads it. The run line names them as `stale`. The item's
+        item is the sync's own, and the personal instruction loads stale.yaml. The run line names them as `stale`. The item's
         id is the set of names with since when each is late, so one incident is asked once, the same stage late
         again later is a new item (Needs you hides an id that has an answer), and the item goes when nothing is
         late. While the routines are paused nothing is asked: the person stopped them. Only a whole run on the

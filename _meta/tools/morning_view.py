@@ -442,9 +442,11 @@ def _notice(space: spaceyaml.Space, items: list, counts: dict, health: list, sha
         title = "Nothing needs you today"
     else:
         title = f"{count} item{'s' if count != 1 else ''} need{'s' if count == 1 else ''} you"
+    # What leaves by itself comes right after a warning: it alone has a deadline, and it is always few.
     stats = [{"count": n, "label": LABELS.get(kind, kind.replace("_", " "))}
              for kind, n in sorted(counts.items(),
-                                   key=lambda kv: (kv[0] not in ALWAYS_COUNTED, kv[0] in INFORMATION, -kv[1], kv[0]))
+                                   key=lambda kv: (kv[0] not in ALWAYS_COUNTED, kv[0] != "leaving",
+                                                   kv[0] in INFORMATION, -kv[1], kv[0]))
              ][:owner_email.LIMITS["stats"]]
     base = "Here is what needs you today." if count else "Nothing is waiting for you today."
     notice = {"kind": "briefing", "sender": ROUTINE, "title": ("[shadow] " if shadow else "") + title,

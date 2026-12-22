@@ -12,7 +12,7 @@ back; you do the research, the write-ups and every bit of the filing.
 ## When
 
 - The person types `/sign`, asks "what needs me?", or answers an item the morning email or
-  the session start showed them.
+  an earlier list showed them.
 - Never on a schedule, never for a routine.
 
 ## Run

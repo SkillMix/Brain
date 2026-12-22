@@ -834,8 +834,9 @@ def instruction_block(workspace) -> str:
     line = (f"\nWhen the person asks to plan or review their day, read "
             f"`{Path(workspace).resolve().as_posix()}/{planning}` first and follow it.\n" if planning else "")
     text = text.replace("{planning}\n", line).replace("{planning}", line)
-    return text.replace("{workspace_path}", Path(workspace).resolve().as_posix()).replace(
-        "{python}", python_cmd()).strip() + "\n"
+    path = Path(workspace).resolve().as_posix()
+    text = text.replace("@{workspace_path}", "@" + path.replace(" ", "\\ "))   # an `@path` import ends at a bare space
+    return text.replace("{workspace_path}", path).replace("{python}", python_cmd()).strip() + "\n"
 
 
 def remove_block(text) -> str:

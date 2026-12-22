@@ -7,8 +7,19 @@ the shape and ships its migration. Each choice behind a change has a line in
 
 ## [Unreleased]
 
+### Changed
+
+- **A session starts on your question.** No session runs the Needs you list at its start any more:
+  the morning briefing carries the counts, and "what needs me" opens the list in any session. When
+  routines stop, no briefing comes either, so each session loads the short file that names what
+  did not run, without a call, and says so when it is not empty. An instruction already installed
+  on a computer keeps showing the list once a day until setup runs there again.
+
 ### Fixed
 
+- **The morning briefing always says what leaves by itself.** The mail shows six counts, the largest
+  first, so the few items with a deadline fell off it on a busy day. They now come first, right
+  after a security warning.
 - **Releases leave again after a release pull request merges.** GitHub deletes a release branch
   once its pull request is merged, but the release clone still remembered it, so every later
   push failed its lease (`stale info`) and nothing left the queue: every run counted its
