@@ -2068,11 +2068,21 @@ def test_copy_template_leaves_what_the_checkouts_git_ignores(tmp_path):
     assert not (dst / "_meta" / "tools" / "cache.tmp").exists()
 def test_instruction_carries_the_four_rules(tmp_path):
     """Working in a codebase (docs/design/2026-10-22-codebase-link-design.md 4.3): triggers, three
-    rings, writing by readers, capture with a pointer; Needs you once a day."""
+    rings, writing by readers, capture with a pointer; Needs you only when the person asks."""
     ws = make_space(tmp_path / "ada")
     text = onboard.instruction_block(ws)
-    for needle in ("link.py", "resolve", "Three rings", "readers: wider", "ref: <owner/repo>", "--once-a-day"):
+    for needle in ("link.py", "resolve", "Three rings", "readers: wider", "ref: <owner/repo>", '"what needs me" (sign)'):
         assert needle in text
+    assert "needs_you.py" not in text
+
+
+def test_instruction_loads_what_stopped_running_without_a_call(tmp_path):
+    """The daily chain sends the briefing, so when it stops no mail says so: every session loads stale.yaml
+    through the app's `@path` import, where a space in the path is escaped and nothing else is."""
+    ws = make_space(tmp_path / "ada okafor" / "ada")
+    lines = onboard.instruction_block(ws).splitlines()
+    assert "@" + ws.resolve().as_posix().replace(" ", "\\ ") + "/_meta/state/stale.yaml" in lines
+    assert f"Your workspace is `{ws.resolve().as_posix()}`. Journal there, never in the repository the session runs in." in lines
 
 
 def step(report, name):

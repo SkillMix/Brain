@@ -383,4 +383,4 @@ def test_unattended_text_names_the_interpreter_that_ran_onboarding(tmp_path):
         text = Path(routine["prompt_file"]).read_text(encoding="utf-8")
         assert f"{python} {ws.as_posix()}/_meta/tools/" in text and "{python}" not in text
     block = onboard.instruction_block(ws)
-    assert f"{python} {ws.resolve().as_posix()}/_meta/tools/needs_you.py" in block
+    assert f"{python} {ws.resolve().as_posix()}/_meta/tools/link.py" in block

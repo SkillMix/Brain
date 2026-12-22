@@ -3,9 +3,10 @@
 
 Your workspace is `{workspace_path}`. Journal there, never in the repository the session runs in.
 
-At the start of your first session of the day, run
-`{python} {workspace_path}/_meta/tools/needs_you.py {workspace_path} --once-a-day`; when it prints
-a list, show it once. Later sessions print nothing. A scheduled routine skips this.
+What did not run in time in that workspace, loaded here without a call (`{}` or nothing: all is well,
+say nothing; otherwise name it to the person in one line and offer to find out why; a scheduled
+routine skips this):
+@{workspace_path}/_meta/state/stale.yaml
 
 Capture durable context to today's daily note
 `{workspace_path}/journal/<yyyy>/<mm>/<yyyy>-<mm>-<dd>.md`, each entry starting with

@@ -401,7 +401,17 @@ def test_counts_that_only_inform_never_push_one_that_waits_on_the_person_off_the
     notice, _ = morning_view._notice(space, [], counts, [], False)
     labels = [s["label"] for s in notice["stats"]]
     assert labels == [morning_view.LABELS[k] for k in
-                      ("security", "candidate", "leaving", "protected_pr", "question", "unread_attachments")]
+                      ("security", "leaving", "candidate", "protected_pr", "question", "unread_attachments")]
+
+
+def test_one_item_leaving_by_itself_stays_in_the_mail_on_a_busy_day(tmp_path):
+    """Only a leaving item has a deadline, and there are few: larger counts never push it off the mail."""
+    import spaceyaml
+    space = spaceyaml.load(make_space(tmp_path / "ada"))
+    counts = {"candidate": 111, "classification": 72, "question": 62, "protected_pr": 27,
+              "request": 7, "sample": 6, "leaving": 1}
+    notice, _ = morning_view._notice(space, [], counts, [], False)
+    assert notice["stats"][0] == {"count": 1, "label": morning_view.LABELS["leaving"]}
 
 
 def test_a_briefing_with_nothing_unsure_or_unread_counts_neither(tmp_path):
