@@ -74,7 +74,8 @@ Any knowledge question: "what did we decide about X", "what is going on with Har
    An answer from evidence alone says so.
 7. Log it: `python _meta/tools/questions_log.py <root> append --question "<question>"
    --subject <id> --tier <lowest tier used> --page <relpath> [--page <relpath> ...]`; add
-   `--steering` when the person had to redirect you. The log never leaves the space.
+   `--steering` when the person had to redirect you or correct a fact, never for a change they
+   ask for in a text. The log never leaves the space.
 8. In a personal space, an answer that took more than one lookup is captured to the daily
    note with its sources (the capture skill), so the next asker starts from it.
 

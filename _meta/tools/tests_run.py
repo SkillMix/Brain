@@ -241,6 +241,14 @@ def _search_texts(space: spaceyaml.Space) -> dict:
     return texts
 
 
+def reads(rel) -> bool:
+    """Whether `_search_texts` would read a page at this path, here or in a mount (`brain/...`, `mounts/<name>/...`)."""
+    parts = str(rel).split("/")
+    mount = {"brain": 1, "mounts": 2}.get(parts[0], 0)   # how many parts name the mount
+    zones = MOUNT_ZONES if mount else SEARCH_ZONES
+    return parts[-1].endswith(".md") and len(parts) > mount and parts[mount] in zones
+
+
 def _decision_texts(space: spaceyaml.Space, subject: str, question: str) -> dict | None:
     """The decisions index's answer texts, or None when the index tool is not present yet."""
     try:

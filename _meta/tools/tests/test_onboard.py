@@ -268,19 +268,22 @@ def test_a_repository_made_from_the_template_gets_every_folder(tmp_path, monkeyp
     assert not [rel for rel in onboard.PROJECT_FILES if (root / rel).exists()]
 
 
-def test_the_full_copy_is_skipped_in_a_space(tmp_path):
-    """Template sync installs these tests in every space, which has no template marker and holds
-    its mounts: copied whole there, the test above failed on the marker and copied the brain too."""
+def test_what_only_the_template_can_pass_is_skipped_in_a_space(tmp_path):
+    """Template sync installs these tests in every space, which has no template marker, holds its mounts
+    and keeps docs of its own: copied whole there, the test above failed on the marker and copied the
+    brain too, the mint's copy did the same, and the scan of the template's docs read the space's."""
     import shutil
     space = tmp_path / "space"
     shutil.copytree(TEMPLATE / "_meta" / "tools", space / "_meta" / "tools",
                     ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache"))
-    test = space / "_meta" / "tools" / "tests" / "test_onboard.py"
+    tests = space / "_meta" / "tools" / "tests"
     done = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
-                           f"{test}::test_a_repository_made_from_the_template_gets_every_folder"],
+                           f"{tests / 'test_onboard.py'}::test_a_repository_made_from_the_template_gets_every_folder",
+                           f"{tests / 'test_mint.py'}::test_an_online_mint_sets_the_repository_up_before_its_first_push",
+                           f"{tests / 'test_security_round2_docs-ci.py'}::test_the_templates_own_docs_pass_its_scan"],
                           cwd=str(space), capture_output=True, text=True,
                           env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
-    assert done.returncode == 0 and "1 skipped" in done.stdout, done.stdout[-2000:]
+    assert done.returncode == 0 and "3 skipped" in done.stdout, done.stdout[-2000:]
 
 
 def test_instruction_block_is_idempotent(tmp_path):

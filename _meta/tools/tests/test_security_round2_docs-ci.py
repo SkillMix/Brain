@@ -265,6 +265,7 @@ def test_text_that_only_looks_compressed_is_read_as_text():
 
 
 # ----- the docs pass the scan they describe (review 13) --------------------------------------------
+@template_only
 def test_the_templates_own_docs_pass_its_scan():
     paths = [*(REPO / "docs").rglob("*.md"), REPO / "SECURITY.md", REPO / "README.md",
              *(REPO / ".claude" / "skills").rglob("SKILL.md")]

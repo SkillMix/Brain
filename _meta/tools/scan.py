@@ -1417,6 +1417,9 @@ def main(argv=None) -> int:
     args = parser.parse_args(sys.argv[1:] if argv is None else argv)
     root = Path(args.root).resolve()
     paths = [Path(p) for p in args.paths]
+    for path in paths:
+        if not path.is_file():   # a folder or a typo would pass as clean, unread
+            parser.error(f"{path} is not a file, so nothing was scanned: name the files themselves")
     findings: list[Finding] = []
     if args.changed_since:
         changed = changed_since(root, args.changed_since)

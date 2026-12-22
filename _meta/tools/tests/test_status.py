@@ -521,6 +521,35 @@ def test_a_steered_question_is_proposed_as_a_probe_question(tmp_path):
     assert not [i for i in items["items"] if i["id"] == pid]
 
 
+def test_a_question_the_answer_test_cannot_read_is_not_proposed(tmp_path):
+    import yaml
+    root = make_space(tmp_path / "ada", subjects=[HARBOR])
+    signed(root, "knowledge/projects/harbor/brief.md", "p-0000bbbb", "Harbor brief", "2026-10-05T09:00:00Z")
+    unread = [[], ["journal/2026/10/2026-10-12.md"], ["work/projects/harbor/plan.pdf"], ["outbox/reply.md"],
+              ["brain/work/topics/plan.md"], ["mounts/harbor/_inbound/candidates/p-0000cccc.md"], ["mounts/harbor.md"]]
+    read = [["p-0000bbbb"], ["outbox/reply.md", "work/projects/harbor/plan.md"], ["brain/knowledge/topics/rule.md"],
+            ["mounts/harbor/live/now.md"]]
+    entries = [{"at": pages.iso(NOW), "question": f"Question {n}?", "subject": "harbor", "tier": "signed", "pages": used,
+                "needed_steering": True} for n, used in enumerate(unread + read)]
+    (root / "_meta" / "questions.log").write_text("".join(json.dumps(e) + "\n" for e in entries), encoding="utf-8")
+    status.run(root, now=NOW)
+    items = yaml.safe_load((root / "_inbound" / "needs-you" / "librarian.yaml").read_text(encoding="utf-8"))["items"]
+    asked = {json.loads(i["payload"])["question"] for i in items if i["id"].startswith("probe-q-")}
+    assert asked == {e["question"] for e in entries[len(unread):]}
+
+
+def test_a_question_already_in_the_test_set_is_not_added_twice(tmp_path):
+    import yaml
+    root = make_space(tmp_path / "ada", subjects=[HARBOR])
+    signed(root, "knowledge/projects/harbor/brief.md", "p-0000bbbb", "Harbor brief", "2026-10-05T09:00:00Z",
+           body="Ben Liu runs delivery.\n")
+    item = {"id": "probe-q-0000aaaa", "payload": json.dumps({"question": "Who runs Harbor?", "subject": "harbor"})}
+    for _ in range(2):
+        assert status._apply_probe(root, item, {"verb": "edit", "note": "Ben Liu", "by": "Ada Okafor"}) is None
+    answers = yaml.safe_load((root / "_meta" / "tests" / "answers.yaml").read_text(encoding="utf-8"))
+    assert [q["question"] for q in answers["questions"]].count("Who runs Harbor?") == 1
+
+
 def test_a_probe_fact_no_page_carries_is_asked_again_not_added(tmp_path):
     # a test question whose fact no page carries fails from birth and blocks every landing
     import yaml

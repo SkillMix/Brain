@@ -686,6 +686,8 @@ def _online_harbor(tmp_path, monkeypatch, states):
     monkeypatch.setattr(release, "publish", lambda checkout_path, slug, source, write: (write(), 41)[1])
     asked = []
     monkeypatch.setattr(release, "pr_state", lambda checkout_path, number: asked.append(number) or states.pop(0))
+    monkeypatch.setattr(release, "pr_files", lambda checkout_path, number: {
+        f"_inbound/candidates/{p.name}" for p in (checkout_path / "_inbound" / "candidates").glob("*.md")})
     return ada, asked
 
 
@@ -729,6 +731,37 @@ def test_a_release_whose_pull_request_closed_unmerged_comes_back_to_its_owner(tm
     rows = release.held_health(ada)
     assert any(r["id"] == item_id and "did not land" in r["text"] for r in rows), rows
     assert release.requeue(ada, item_id) == ada / "_outbound" / "queue" / f"{item_id}.md"
+
+
+def test_an_item_its_merged_pull_request_did_not_carry_comes_back_to_its_owner(tmp_path, monkeypatch):
+    # Seen live: a second run pushed over the branch of an open release. The pull request merged without
+    # the pages it had carried, and the log said each of them was released.
+    ada, _ = _online_harbor(tmp_path, monkeypatch, ["MERGED"] * 4)
+    write_feed(ada, [record(), record("m-0002", text="The crew list is ready.")])
+    sweep.run(ada, now=NOW)
+    lost, kept = [pages.read(p)[0]["id"] for p in queue_paths(ada)]
+    answers, asked = [None, {"README.md", f"_inbound/candidates/{kept}.md"}], []
+    monkeypatch.setattr(release, "pr_files", lambda checkout_path, number: asked.append(number) or answers.pop(0))
+    release.ship(ada, now=NOW)
+    report = release.ship(ada, now=NOW + dt.timedelta(minutes=15))   # gh does not say what it carried: both wait
+    assert report.awaiting == 2 and _released_lines(ada) == [] and held_items(ada) == []
+    release.ship(ada, now=NOW + dt.timedelta(minutes=30))
+    assert [json.loads(line)["id"] for line in _released_lines(ada)] == [kept]
+    (fm, _), = held_items(ada)
+    assert fm["id"] == lost and fm["reason"] == "not landed" and "#41 to harbor merged without it" in fm["why"]
+    (row,) = release.held_health(ada)   # on the health line of Needs you: nothing refused it, so nothing to fix
+    assert row["id"] == lost and row["agent"] == f"python _meta/tools/release.py . requeue {lost}"
+    assert release.requeue(ada, lost).exists()
+    assert asked == [41, 41]   # one question a run for the whole pull request, however many items it took
+
+
+def test_the_files_of_a_pull_request_are_read_whole_or_not_at_all(tmp_path, monkeypatch):
+    names = "docs/a plan.md\n_inbound/candidates/p-00000001.md\n"
+    answers = [subprocess.CompletedProcess([], 0, stdout=names),
+               subprocess.CompletedProcess([], 1, stdout=names)]   # a later page failed: half a list proves nothing
+    monkeypatch.setattr(release.subprocess, "run", lambda *args, **kwargs: answers.pop(0))
+    assert release.pr_files(tmp_path, 41) == {"docs/a plan.md", "_inbound/candidates/p-00000001.md"}
+    assert release.pr_files(tmp_path, 41) is None
 
 
 def test_a_release_still_unmerged_after_a_day_is_on_the_health_line(tmp_path, monkeypatch):

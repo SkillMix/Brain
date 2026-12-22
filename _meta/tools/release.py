@@ -33,8 +33,8 @@ release clone is made only from `https://github.com/<owner>/<name>` (a mount's r
 or a registry subject's `match.repo`), with git told to speak https alone; a local path is
 cloned only when `SPACES_LOCAL_CLONES=1` is set (the tests and offline fixtures). An item
 sent in a pull request waits in `_outbound/sent/<id>.md` until that pull request merged
-(`confirm_sent`, every ship): only then is it released, and a pull request closed without
-merging holds it, `not landed`, for its owner. Released
+(`confirm_sent`, every ship): only then is it released, and a pull request that closed without
+merging, or merged without the item, holds it, `not landed`, for its owner. Released
 items are remembered in `_meta/state/released.jsonl` (append-only) so `retract` can find
 them. Routines never write `status: stable` and delete only their own queue files.
 
@@ -559,8 +559,8 @@ def _hold_work(fm: dict) -> tuple[str, str]:
         return ("held: its signature is not in this space's history",
                 "the release run puts it back on the list to sign again once no draft of that name waits")
     if reason == "not landed":
-        return (f"did not land: {why}",
-                f"read why the destination's checks refused it, fix that, then {requeue_cmd}")
+        fix = "" if "merged without it" in why else "read why the destination's checks refused it, fix that, then "
+        return (f"did not land: {why}", fix + requeue_cmd)
     if reason == "no subject":
         return ("held: it names no subject", f"nothing lets it go without one: {aside}")
     if reason in ("unrecorded", "bad id", "corridor"):
@@ -937,13 +937,14 @@ def publish(checkout: Path, slug: str, source: str, write) -> int | None:
     branch = f"release/{slug}"
     # --prune: a merged release branch GitHub deleted would otherwise fail the lease below
     subprocess.run(git + ["fetch", "--prune", "origin", "--no-recurse-submodules"], check=True)
+    # no answer is not "none open": the push below would wipe what an open one carries, so the items wait
     listed = subprocess.run(["gh", "pr", "list", "--head", branch, "--state", "open",
-                             "--json", "number"], cwd=str(checkout), check=False,
+                             "--json", "number"], cwd=str(checkout), check=True,
                             capture_output=True, text=True)
     try:
-        open_prs = json.loads(listed.stdout or "[]") if listed.returncode == 0 else []
-    except ValueError:
-        open_prs = []
+        open_prs = json.loads(listed.stdout)
+    except ValueError as exc:
+        raise OSError("gh did not list the open pull requests") from exc
     # an open pull request keeps what it already carries: the new files go on top of its branch
     has_branch = bool(open_prs) and subprocess.run(
         git + ["rev-parse", "-q", "--verify", f"refs/remotes/origin/{branch}"],
@@ -977,6 +978,18 @@ def pr_state(checkout: Path, number: int) -> str | None:
     return state if done.returncode == 0 and state in ("MERGED", "CLOSED", "OPEN") else None
 
 
+def pr_files(checkout: Path, number: int) -> set | None:
+    """The files a release pull request carries; None when gh cannot say. Tests monkeypatch it."""
+    # shortcut: GitHub lists 3,000 files at most, compare with the merge commit when a release gets that large
+    route = f"repos/{{owner}}/{{repo}}/pulls/{int(number)}/files?per_page=100"   # gh fills in the checkout's own
+    try:
+        done = subprocess.run(["gh", "api", "--paginate", route, "--jq", ".[].filename"], cwd=str(checkout),
+                              check=False, capture_output=True, text=True, encoding="utf-8")
+    except OSError:
+        return None
+    return set(done.stdout.splitlines()) if done.returncode == 0 else None
+
+
 def _record_released(root: Path, fm: dict, destination: str, now: dt.datetime) -> None:
     append_line(root / "log.md",
                 f"- {pages.iso(now)} released {fm['id']} to {destination} ({fm.get('class')})"
@@ -989,9 +1002,11 @@ def _record_released(root: Path, fm: dict, destination: str, now: dt.datetime) -
 
 
 def confirm_sent(root: Path, now: dt.datetime, report: ShipReport) -> None:
-    """Each item sent in a release pull request: released once that pull request merged, held
-    for its owner (`not landed`) once it closed without merging, else it waits. A destination
-    with no release clone here, or a pull request gh cannot read, waits too."""
+    """Each item sent in a release pull request: released once that pull request merged with it,
+    held for its owner (`not landed`) once it closed without merging or merged without the item (a
+    later push over the branch took it out), else it waits. A destination with no release clone
+    here, or a pull request gh cannot read, waits too."""
+    merged: dict = {}   # the files of each merged pull request, asked once for all its items
     for path in sorted((root / SENT).glob("*.md")):
         try:
             fm, body = _read_own(path)
@@ -1001,11 +1016,15 @@ def confirm_sent(root: Path, now: dt.datetime, report: ShipReport) -> None:
         checkout = checkout_of(destination) if pages.is_slug(destination) else None
         state = pr_state(checkout, number) if checkout is not None and isinstance(number, int) else None
         item = {k: v for k, v in fm.items() if k not in SENT_KEYS}
-        if state == "MERGED":
+        if state == "MERGED" and (destination, number) not in merged:
+            merged[destination, number] = pr_files(checkout, number)
+        carried = merged.get((destination, number)) if state == "MERGED" else None
+        if carried is not None and f"{LANDING.as_posix()}/{item['id']}.md" in carried:
             _record_released(root, item, destination, now)
             path.unlink()
-        elif state == "CLOSED" or not isinstance(number, int):
-            why = (f"its release pull request #{number} to {destination} closed without merging"
+        elif carried is not None or state == "CLOSED" or not isinstance(number, int):
+            why = (f"its release pull request #{number} to {destination} "
+                   + ("merged without it" if carried is not None else "closed without merging")
                    if isinstance(number, int) else
                    f"gh did not say the number of its release pull request to {destination}, so nothing can "
                    "tell whether it merged; if the destination holds it, nothing is to do")

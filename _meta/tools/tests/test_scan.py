@@ -128,6 +128,13 @@ def test_cli_prints_kind_path_line_and_exit_code(tmp_path, capsys):
     assert capsys.readouterr().out.strip() == ""
 
 
+@pytest.mark.parametrize("name", ["", "missing.md"])
+def test_a_folder_or_a_missing_path_is_refused_and_not_called_clean(tmp_path, name):
+    with pytest.raises(SystemExit) as stop:
+        scan.main([str(tmp_path / name)])
+    assert stop.value.code == 2
+
+
 def _git(cwd: Path, *args: str) -> str:
     cmd = ["git", "-c", "commit.gpgsign=false", "-c", "user.name=t", "-c", "user.email=t@example.test", *args]
     done = subprocess.run(cmd, cwd=str(cwd), check=True, capture_output=True, text=True, encoding="utf-8")

@@ -75,6 +75,9 @@ These need you, in any run:
 - It names no subject, was never asked or released as it is (`unrecorded`, `bad id`), or names
   a corridor as its destination (only requests and answers enter one): it never leaves as it
   is; `set-aside <id>`.
+- It did not land (`not landed`): its release pull request closed without merging, or a later push
+  took the item out before it merged. Fix what the destination's checks refused, if they did, then
+  `requeue <id>`.
 - A held file that cannot be read: `set-aside <id>` renames it `<id>.md.unreadable`, kept and
   never shipped. One whose name is no page id no tool wrote: the person removes it.
 

@@ -1170,15 +1170,17 @@ def _apply_index(root: Path, verdict: dict) -> bool:
 
 
 def _probe_items(root: Path, given: dict) -> list:
-    """Each question that needed steering, proposed once as a test question."""
+    """Each question that needed steering, proposed once as a test question when a page that answered
+    it is one the answer test reads."""
     import hashlib
+    import tests_run
     import yaml
     known = set()
     answers = root / "_meta" / "tests" / "answers.yaml"
     if answers.exists():
         data = yaml.safe_load(answers.read_text(encoding="utf-8")) or {}
         known = {str(q.get("question")) for q in (data.get("questions") or []) if isinstance(q, dict)}
-    out, seen = [], set()
+    out, seen, table = [], set(), ids.known(root)
     for entry in _jsonl(root / "_meta" / "questions.log"):
         if not isinstance(entry, dict) or not entry.get("needed_steering"):
             continue
@@ -1187,12 +1189,11 @@ def _probe_items(root: Path, given: dict) -> list:
             continue
         seen.add(question)
         item_id = "probe-q-" + hashlib.sha1(question.encode("utf-8")).hexdigest()[:8]
-        if item_id in given:
+        if item_id in given or not any(tests_run.reads(table.get(str(p), p)) for p in entry.get("pages") or []):
             continue
-        pages_used = ", ".join(str(p) for p in entry.get("pages") or []) or "none recorded"
         out.append({"id": item_id, "kind": "question",
                     "text": (f"Add \"{question}\" to this space's test questions? It needed steering; "
-                             f"the pages that answered: {pages_used}."),
+                             f"the pages that answered: {', '.join(str(p) for p in entry['pages'])}."),
                     "recommendation": ("yes; edit with the facts the answer must contain, as the pages "
                                        "write them, separated by ;"),
                     "default": "not added", "depends": 0,
@@ -1237,6 +1238,8 @@ def _apply_probe(root: Path, item: dict, verdict: dict) -> dict | None:
     path = root / "_meta" / "tests" / "answers.yaml"
     doc = yaml.safe_load(path.read_text(encoding="utf-8")) if path.exists() else None
     doc = doc if isinstance(doc, dict) else {}
+    if any(isinstance(q, dict) and q.get("question") == question["question"] for q in doc.get("questions") or []):
+        return None   # already in the set
     doc.setdefault("questions", []).append(question)
     pages.write_text(path, yaml.safe_dump(doc, sort_keys=False, allow_unicode=True), root=root)
     return None

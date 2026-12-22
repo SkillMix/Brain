@@ -11,7 +11,12 @@ import registry
 import spaceyaml
 import validate
 import yaml
-from conftest import make_space, mount_brain, write_page
+from conftest import TEMPLATE, make_space, mount_brain, write_page
+
+# Template sync installs these tests in every space; a test that copies the whole repository
+# as the template runs in the template only.
+template_only = pytest.mark.skipif(not spaceyaml.is_template_repo(TEMPLATE),
+                                   reason="copies the repository as the template")
 
 
 def errors(root):
@@ -180,6 +185,7 @@ def test_mint_scans_for_the_new_subject(tmp_path, monkeypatch):
     assert row.done and row.result == "0 linked, 0 asked" and not row.needs_owner
 
 
+@template_only
 def test_an_online_mint_sets_the_repository_up_before_its_first_push(tmp_path, monkeypatch):
     """The settings come after the mounts (the brain gets its read key) and before the fill is pushed, so CODEOWNERS
     lands with it; the checks bind the owner's own account only after that push."""
@@ -199,7 +205,7 @@ def test_an_online_mint_sets_the_repository_up_before_its_first_push(tmp_path, m
         if argv[:3] == ["gh", "repo", "view"]:
             code = 1   # the name is free
         elif argv[:3] == ["gh", "repo", "create"]:
-            onboard.copy_template(Path(__file__).resolve().parents[3], project)
+            onboard.copy_template(TEMPLATE, project)
         elif argv[:3] == ["git", "submodule", "add"]:
             make_space(Path(cwd) / argv[-1], profile="brain", name="brain")
             (Path(cwd) / ".gitmodules").write_text(
