@@ -1216,7 +1216,7 @@ def _apply_probe(root: Path, item: dict, verdict: dict) -> dict | None:
         for ref in data.get("pages") or []:
             rel = table.get(str(ref)) or str(ref)
             path = root / rel
-            if path.is_file():
+            if path.is_file() and tests_run.reads(rel):   # a session lists the PDFs and code it read too
                 facts.append(str(pages.read(path)[0].get("title") or path.stem))
     if not facts:
         return None

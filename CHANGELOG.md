@@ -51,8 +51,9 @@ ends a sweep.
 - **A link that will not work is named before you say yes.** The read-back lists each link the page's
   new home cannot reach. Its checks refuse such a link, and every page in the same delivery with it.
 - **Fewer useless test questions.** A question that needed steering is proposed as a test question
-  only when the test can read a page that answered it, and one that is already in the set is not
-  added again.
+  only when the test can read a page that answered it. A yes without facts takes them from those
+  pages alone (a PDF among the sources made it fail), and a question already in the set is not added
+  again.
 - **The secrets scan no longer calls a folder or a mistyped name clean.** Given one, `scan.py` read
   nothing and ended well. It now stops with an error. The checks on a pull request never had this:
   they name every file.

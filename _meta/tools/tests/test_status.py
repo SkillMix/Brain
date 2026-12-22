@@ -538,6 +538,21 @@ def test_a_question_the_answer_test_cannot_read_is_not_proposed(tmp_path):
     assert asked == {e["question"] for e in entries[len(unread):]}
 
 
+def test_a_plain_yes_takes_its_facts_from_the_pages_the_answer_test_reads(tmp_path):
+    import yaml
+    root = make_space(tmp_path / "ada", subjects=[HARBOR])
+    signed(root, "knowledge/projects/harbor/brief.md", "p-0000bbbb", "Harbor brief", "2026-10-05T09:00:00Z")
+    plan = root / "work" / "projects" / "harbor" / "plan.pdf"   # a session lists the PDFs it read too
+    plan.parent.mkdir(parents=True, exist_ok=True)
+    plan.write_bytes(b"%PDF-1.7\n\xe2\xe3\xcf\xd3\n")
+    payload = {"question": "Who runs Harbor?", "subject": "harbor",
+               "pages": ["work/projects/harbor/plan.pdf", "p-0000bbbb"]}
+    item = {"id": "probe-q-0000aaaa", "payload": json.dumps(payload)}
+    assert status._apply_probe(root, item, {"verb": "yes", "by": "Ada Okafor"}) is None
+    answers = yaml.safe_load((root / "_meta" / "tests" / "answers.yaml").read_text(encoding="utf-8"))
+    assert [q["expect"] for q in answers["questions"] if q["question"] == "Who runs Harbor?"] == [["Harbor brief"]]
+
+
 def test_a_question_already_in_the_test_set_is_not_added_twice(tmp_path):
     import yaml
     root = make_space(tmp_path / "ada", subjects=[HARBOR])
