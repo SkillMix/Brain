@@ -32,7 +32,9 @@ The unit tests cover the tools; `validate.py --template` checks the shape, the l
 name gate; `scan.py` looks for secrets in what you changed; the behaviour scenarios check that
 each skill's tool writes only what it may; the fixture builds Lantern Works end to end and runs
 its answer and leak tests. CI runs the same on every pull request, and `platforms` repeats the
-setup tests on Linux, macOS and Windows when the setup tools change.
+setup tests on Linux, macOS and Windows when the setup tools change. The unit tests travel to
+every space, so CI also runs them in one (`space` in `checks.yml`): a test that can only pass in
+the template carries the `template_only` mark.
 
 The unit tests take about a minute on Linux and macOS and five to six minutes on a Windows CI
 runner; on a Windows laptop expect ten minutes or more, most of it the virus scanner reading

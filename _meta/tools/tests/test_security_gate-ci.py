@@ -677,7 +677,8 @@ def _job_runs(name: str, cancelled: bool = False, github: dict | None = None, **
             ancestor = jobs[ancestor].get("needs")
     values = {"github.event_name": "pull_request", "github.repository": "acme/space", "github.base_ref": "main",
               "github.event.pull_request.head.repo.full_name": "acme/space",
-              "github.event.repository.default_branch": "main", "cancelled()": cancelled, **(github or {}),
+              "github.event.repository.default_branch": "main", "github.event.repository.is_template": True,
+              "cancelled()": cancelled, **(github or {}),
               **{f"needs.{job}.result": result for job, result in results.items()}}
     expression = re.sub(r"cancelled\(\)|\b(?:github|needs)(?:\.\w+)+", lambda m: f"values[{m[0]!r}]", condition)
     expression = re.sub(r"!(?!=)", " not ", expression.replace("&&", " and ").replace("||", " or "))
@@ -686,14 +687,14 @@ def _job_runs(name: str, cancelled: bool = False, github: dict | None = None, **
 
 @pytest.mark.parametrize("disarm", ["skipped", "success"])  # a pull request's first push, and a later one
 def test_a_green_pull_request_is_judged_and_armed_on_any_push(disarm):
-    before = {"disarm": disarm, "mounts": "success", "checks": "success"}
+    before = {"disarm": disarm, "mounts": "success", "checks": "success", "space": "success"}
     assert _job_runs("gate", **before)
     assert _job_runs("arm", **before, gate="success")
 
 
 @pytest.mark.parametrize("disarm", ["skipped", "success"])
 def test_nothing_is_judged_or_armed_unless_the_job_before_it_succeeded(disarm):
-    before = {"disarm": disarm, "mounts": "success"}
+    before = {"disarm": disarm, "mounts": "success", "space": "success"}
     for result in ("failure", "cancelled", "skipped"):
         assert not _job_runs("gate", **before, checks=result), result
         assert not _job_runs("arm", **before, checks="success", gate=result), result
@@ -703,6 +704,15 @@ def test_nothing_is_judged_or_armed_unless_the_job_before_it_succeeded(disarm):
         for github in ({"github.event_name": "push"}, {"github.base_ref": "other"},
                        {"github.event.pull_request.head.repo.full_name": "fork/space"}):
             assert not _job_runs(name, github=github, **green), (name, github)
+
+
+def test_the_template_waits_for_its_tests_as_a_space_and_a_space_never_runs_them():
+    """A test only the template can pass keeps the update of every space red, so it stops the template's merge."""
+    for result in ("success", "failure", "cancelled", "skipped"):
+        assert _job_runs("gate", checks="success", space=result) is (result == "success"), result
+    space = {"github.event.repository.is_template": False}
+    assert _job_runs("space") and not _job_runs("space", github=space)
+    assert _job_runs("gate", github=space, checks="success", space="skipped")
 
 
 @template_only

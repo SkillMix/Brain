@@ -785,7 +785,7 @@ def test_the_pull_requests_code_never_runs_with_the_write_token():
     checkout = next(s for s in jobs["checks"]["steps"] if str(s.get("uses", "")).startswith("actions/checkout@"))
     assert checkout["with"]["persist-credentials"] is False
     judge, arm = jobs["gate"], jobs["arm"]
-    assert judge["needs"] == "checks" and arm["needs"] == "gate"
+    assert judge["needs"] == ["checks", "space"] and arm["needs"] == "gate"
     assert judge["permissions"] == {"contents": "read"}
     for job in (judge, arm):
         assert "github.event.pull_request.head.repo.full_name == github.repository" in job["if"]

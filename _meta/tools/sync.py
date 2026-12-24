@@ -1637,7 +1637,6 @@ class Run:
         if self.dry:
             print("would fetch origin and merge origin/main")
             return
-        self.merge_rules()
         if git(self.root, "fetch", "--quiet", "--prune", "--no-recurse-submodules", "origin").returncode != 0:
             self.error("fetch failed")
             self.behind = True
@@ -1706,7 +1705,9 @@ class Run:
     def merge_rules(self) -> None:
         """The rules of `MERGE_RULES` in this space's own git (`info/attributes`, which outranks .gitattributes):
         each one missing is appended; a line already there is left as it is. The drivers they name go into the
-        space's own git config, each only when it is missing or says something else."""
+        space's own git config, each only when it is missing or says something else, and with them
+        `maintenance.autoDetach`: git 2.54 loses the lock of a repack it runs in the background, and two at once
+        can delete the newest commit. Written before a run's first commit."""
         done = git(self.root, "rev-parse", "--git-path", "info/attributes")
         if done.returncode != 0:
             return
@@ -1723,10 +1724,10 @@ class Run:
                     fh.write(("\n" if text and not text.endswith("\n") else "") + "".join(f"{rule}\n" for rule in missing))
         except OSError as exc:
             self.error(f"merge rule not written: {type(exc).__name__}")
-        for key, value in merge_drivers().items():
+        for key, value in {**merge_drivers(), "maintenance.autoDetach": "false"}.items():
             if git(self.root, "config", "--get", key).stdout.rstrip("\n") != value \
                     and git(self.root, "config", key, value).returncode != 0:
-                self.error(f"merge driver not written ({key})")
+                self.error(f"git setting not written ({key})")
 
     def conflicted(self) -> list:
         return [p for p in git(self.root, "diff", "--name-only", "--diff-filter=U", "-z").stdout.split("\0") if p]
@@ -3770,6 +3771,8 @@ def sync_once(args) -> int:
         print("sync: skipped, another run holds the lock")
         return SKIPPED
     try:
+        if not run.dry:
+            run.merge_rules()
         if args.cloud:
             run.cloud_land()
         else:
