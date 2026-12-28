@@ -1,4 +1,13 @@
+import os
+from pathlib import Path
+
 import pages
+import search
+import spaceyaml
+import status
+import tests_run
+import validate
+from conftest import NOW, make_space, write_page
 
 
 def test_fingerprint_is_stable_across_line_endings_and_trailing_newlines():
@@ -30,3 +39,26 @@ def test_window_days_prefers_review_every():
     assert pages.window_days({"type": "concept"}, windows) == 180
     assert pages.window_days({"type": "concept", "review_every": "30d"}, windows) == 30
     assert pages.window_days({"type": "source"}, windows) is None
+
+
+def test_a_desk_is_read_past_installed_packages_dot_folders_and_a_folder_that_will_not_open(tmp_path, monkeypatch):
+    """Windows refuses to list a folder whose path is over its limit; one such folder in a copy of an app under
+    `work/` stopped the status, the answer tests, the search and the validator."""
+    root = make_space(tmp_path / ".ada")   # the space's own path may hold a dot folder
+    desk = root / "work" / "topics" / "harbor" / "build"
+    for rel in ("notes.md", "node_modules/pkg/usage.md", ".local/copy.md", "deep/lost.md"):
+        write_page(desk, rel, body="Budget up to 40k.\n")
+    real = os.scandir
+
+    def scandir(path="."):
+        if Path(path).name == "deep":
+            raise FileNotFoundError(3, "The system cannot find the path specified", str(path))
+        return real(path)
+    monkeypatch.setattr(os, "scandir", scandir)
+    notes = desk / "notes.md"
+    assert pages.files(root / "work") == [notes]
+    assert list(search._files(root, ["work"])) == [notes]
+    assert list(tests_run._search_texts(spaceyaml.load(root))) == ["work/topics/harbor/build/notes.md"]
+    assert status._mtime(desk, NOW) <= NOW
+    assert status.spec_states(root, NOW) == []
+    assert not [e for e in validate.validate(root) if "work/" in e]

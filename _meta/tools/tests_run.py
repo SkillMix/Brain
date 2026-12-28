@@ -232,7 +232,7 @@ def _search_texts(space: spaceyaml.Space) -> dict:
             base = root / zone
             if not base.is_dir():
                 continue
-            for path in sorted(base.rglob("*.md")):
+            for path in pages.files(base, ".md"):
                 if any(part in SKIP_DIR_NAMES for part in path.parts):
                     continue
                 text = _read(path)

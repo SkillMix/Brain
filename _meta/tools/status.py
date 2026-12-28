@@ -217,7 +217,7 @@ def _snapshot_fm(root: Path, rel: str, title: str, now) -> dict:
 
 
 def _mtime(path: Path, now: dt.datetime) -> dt.datetime:
-    stamps = [path.stat().st_mtime] + [p.stat().st_mtime for p in path.rglob("*") if p.is_file()]
+    stamps = [path.stat().st_mtime] + [p.stat().st_mtime for p in pages.files(path) if p.is_file()]
     return min(dt.datetime.fromtimestamp(max(stamps), dt.timezone.utc).replace(microsecond=0), now)
 
 
@@ -1576,7 +1576,7 @@ def spec_states(root: Path, now) -> list:
         base = root / zone
         if not base.is_dir():
             continue
-        for path in sorted(base.rglob("*.md")):
+        for path in pages.files(base, ".md"):
             if "sources" in path.relative_to(root).parts or not pages.is_page_path(path):
                 continue
             try:

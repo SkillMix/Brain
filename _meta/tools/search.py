@@ -145,7 +145,7 @@ def _files(root: Path, zones: list):
         base = root / zone
         if not base.is_dir():
             continue
-        for path in sorted(base.rglob("*.md")):
+        for path in pages.files(base, ".md"):
             if SKIP_PARTS & set(path.parts):
                 continue
             yield path
