@@ -20,6 +20,11 @@ the shape and ships its migration. Each choice behind a change has a line in
   repack one repository twice at the same time and then delete the newest commit: the sync said
   `push failed`, and the space's git pointed at a commit that was gone. The sync now lets git
   repack a space only in the foreground (`maintenance.autoDetach`), as it always does on Windows.
+- **An app on the desk no longer stops the daily run.** Windows refuses to list a folder whose path
+  is over its limit, and one such folder among an app's installed packages under `work/` ended the
+  status, the answer tests, the search and the validator. They now skip `node_modules` and dot
+  folders, and go past a folder that will not open. Notes kept in a dot folder are no longer
+  searched.
 
 ## [0.3.14] - 2026-12-22
 

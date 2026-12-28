@@ -185,6 +185,17 @@ def is_page_path(path: Path) -> bool:
     return path.suffix == ".md" and path.name.casefold() not in ("index.md", "log.md", "readme.md")
 
 
+def files(base, suffix: str = "") -> list:
+    """Every file under `base` whose name ends in `suffix`, sorted. Never inside `node_modules` or a dot folder
+    (an app's installed packages and test copies on the desk), and past a folder that cannot be listed: Windows
+    refuses one whose path is over its limit, and `rglob` stops there."""
+    found = []
+    for folder, dirs, names in os.walk(base):
+        dirs[:] = [d for d in dirs if d != "node_modules" and not d.startswith(".")]
+        found += [Path(folder) / name for name in names if name.lower().endswith(suffix)]
+    return sorted(found)
+
+
 def withdrawn(fm: dict) -> bool:
     """A release its sender retracted, or one withdrawn at its home: kept, no longer evidence."""
     return bool(fm.get("retracted") or fm.get("retracted_at"))

@@ -213,9 +213,8 @@ def _planted(root: Path) -> list:
         if problem:
             errs.append(f"{IDS_PATH.as_posix()}: entry {ascii(pid)[:60]}: {problem}")
     for zone in DESK_ZONES:
-        base = root / zone
-        for path in sorted(base.rglob("*")) if base.is_dir() else []:
-            if path.suffix.lower() != ".md" or not path.is_file():
+        for path in pages.files(root / zone, ".md"):
+            if not path.is_file():
                 continue
             try:
                 fm, _ = pages.read(path)
@@ -336,7 +335,7 @@ def validate(root, template: bool = False) -> list:
         if base.is_file():
             link_files.append((base, base.read_text(encoding="utf-8", errors="replace")))
         elif base.is_dir():
-            for path in base.rglob("*.md"):
+            for path in pages.files(base, ".md"):
                 link_files.append((path, path.read_text(encoding="utf-8", errors="replace")))
     for path, text in link_files:
         for pid in pages.id_links(text or ""):
